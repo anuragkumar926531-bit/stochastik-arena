@@ -2,7 +2,7 @@
 
 A single-file web app for live Bitcoin prediction and paper options trading. It tests probability models against the real market, and against market prices, with statistics that are meant to tell you honestly when there is **no** edge.
 
-**Live demo:** `https://anuragkumar926531-bit.github.io/stochastik-arena/ (live once index.html is uploaded and Pages is on)`
+**Live demo:** https://anuragkumar926531-bit.github.io/stochastik-arena/
 
 > Paper trading only. Nothing here is investment advice, and no real orders are sent anywhere.
 

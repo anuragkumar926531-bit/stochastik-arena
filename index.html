@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stochastik Arena — Live + Option Desk v5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F5FF;--panel:#FFFFFF;--panel2:#EEF1FC;--ink:#141A3A;--muted:#5A6390;--line:#D5DAF0;
+  --cyan:#0E9E98;--amber:#C77A00;--up:#138A5A;--down:#D2334D;--violet:#6D4FD8;
+  --sans:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D1230;--panel:#151C45;--panel2:#1C2558;--ink:#EEF1FF;--muted:#9AA3CC;--line:#2A3570;
+  --cyan:#3DD6D0;--amber:#FFB547;--up:#4BE3A0;--down:#FF5D73;--violet:#A78BFA;}}
+:root[data-theme="dark"]{
+  --bg:#0D1230;--panel:#151C45;--panel2:#1C2558;--ink:#EEF1FF;--muted:#9AA3CC;--line:#2A3570;
+  --cyan:#3DD6D0;--amber:#FFB547;--up:#4BE3A0;--down:#FF5D73;--violet:#A78BFA;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+main{max-width:1240px;margin:0 auto;padding:18px 14px 50px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:14px}
+h1{font-size:1.6rem;margin:0;font-weight:700;letter-spacing:-.02em}
+h1 .s{color:var(--cyan)}
+h2{font-size:1.02rem;margin:0 0 10px;font-weight:600}
+h3{font-size:.95rem;margin:14px 0 6px;font-weight:600}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tab{background:transparent;color:var(--muted);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.bar label{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:8px}
+select,input[type=number],textarea{font:inherit;font-family:var(--mono);font-size:.9rem;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input[type=range]{accent-color:var(--cyan)}
+button{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:8px;border:1px solid var(--cyan);background:var(--cyan);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--cyan)}
+button.yes{background:var(--up);border-color:var(--up)}
+button.no{background:var(--down);border-color:var(--down)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media (max-width:900px){.grid,.grid2{grid-template-columns:minmax(0,1fr)}.tabs{margin-left:0}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.chartwrap{position:relative;width:100%;height:340px}
+.chartwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (max-width:600px){.chartwrap{height:260px}}
+.ticker{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:8px}
+.px{font-family:var(--mono);font-size:1.7rem;font-weight:600}
+.chg{font-family:var(--mono);font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}.amber{color:var(--amber)}.violet{color:var(--violet)}.cyan{color:var(--cyan)}
+.pill{font-size:.78rem;padding:3px 9px;border-radius:999px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.pill.live{color:var(--up);border-color:var(--up)}
+.q{font-size:1.05rem;margin:4px 0 10px}
+.q b{font-family:var(--mono);color:var(--amber)}
+.big{font-family:var(--mono);font-size:2.4rem;font-weight:600;color:var(--cyan)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.small{font-size:.82rem;color:var(--muted)}
+.mono{font-family:var(--mono)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.78rem}
+td.n{font-family:var(--mono);white-space:nowrap;text-align:right}
+th.n{text-align:right}
+.scroll{overflow-x:auto}
+.mrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) 56px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mrow .nm{font-size:.84rem;font-weight:600}
+.mrow .nm small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.track{height:10px;border-radius:5px;background:var(--panel2);position:relative;overflow:hidden}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--violet)}
+.mrow .v{font-family:var(--mono);font-size:.85rem;text-align:right}
+.locked{position:relative}
+.locked .veil{position:absolute;inset:0;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;text-align:center;border-radius:12px;padding:20px;font-weight:600;z-index:2}
+.result{border-radius:10px;padding:12px;margin-top:10px;border:1px solid var(--line);background:var(--panel2)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.stat div{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.stat .k{font-size:.72rem;color:var(--muted)}
+.stat .v{font-family:var(--mono);font-size:1.05rem;font-weight:600}
+svg{display:block;width:100%;height:auto}
+textarea{width:100%;min-height:140px}
+.hidden{display:none!important}
+.kelly{font-size:.85rem;margin-top:8px;padding:8px 10px;border-left:3px solid var(--amber);background:var(--panel2);border-radius:0 8px 8px 0}
+.theory p{margin:0 0 10px;max-width:75ch}
+/*desk*/
+.seg{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--panel2)}
+.segb{background:transparent;color:var(--muted);border:none;border-radius:999px;padding:6px 14px;font-weight:600}
+.segb[aria-pressed="true"]{background:var(--up);color:var(--bg);box-shadow:0 0 14px color-mix(in srgb,var(--up) 40%,transparent)}
+.segb.put[aria-pressed="true"]{background:var(--down);box-shadow:0 0 14px color-mix(in srgb,var(--down) 40%,transparent)}
+
+/* ===== Option Desk ===== */
+.bestgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+.sq{aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:space-between;text-align:left;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:400;cursor:pointer}
+.sq .h{display:flex;justify-content:space-between;font-weight:600;font-size:.85rem}
+.sq .act{font-family:var(--mono);font-size:1.15rem;font-weight:600;line-height:1.2}
+.sq .act small{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+.sq .kv{font-family:var(--mono);font-size:.74rem;color:var(--muted);line-height:1.45}
+.sq.buy{border-color:var(--up);box-shadow:inset 0 0 0 1px var(--up)} .sq.buy .act{color:var(--up)}
+.sq.sell{border-color:var(--down);box-shadow:inset 0 0 0 1px var(--down)} .sq.sell .act{color:var(--down)}
+.sq.none{cursor:default;opacity:.85} .sq.none .act{color:var(--muted)}
+.desk-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:center}
+@media (max-width:900px){.desk-top{grid-template-columns:minmax(0,1fr)}}
+.dpx{font-family:var(--mono);font-size:2.3rem;font-weight:600;letter-spacing:-.02em;text-shadow:0 0 18px color-mix(in srgb,var(--cyan) 45%,transparent)}
+.dclock{font-family:var(--mono);font-size:1.1rem;color:var(--muted)}
+.exps{display:flex;gap:8px;flex-wrap:wrap}
+.exp{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 12px;text-align:left;min-width:96px;cursor:pointer;font-weight:600}
+.exp small{display:block;font-family:var(--mono);font-weight:400;color:var(--muted);font-size:.72rem}
+.exp[aria-pressed="true"]{border-color:var(--cyan);background:linear-gradient(135deg,color-mix(in srgb,var(--cyan) 28%,var(--panel2)),var(--panel2));box-shadow:0 0 0 1px var(--cyan),0 0 22px color-mix(in srgb,var(--cyan) 35%,transparent)}
+.chain td,.chain th{text-align:right;font-family:var(--mono);font-size:.8rem;padding:6px 7px;white-space:nowrap}
+.chain th{font-family:var(--sans)}
+.chain td.k{text-align:center;font-weight:600;color:var(--amber);background:var(--panel2)}
+.chain tr.atm td.k{color:var(--bg);background:var(--amber)}
+.chain td.cell{cursor:pointer;position:relative}
+.chain td.cell:hover{outline:1px solid var(--cyan)}
+.chain td.sel{outline:2px solid var(--cyan);outline-offset:-2px}
+.chain .bid{color:var(--up)}.chain .ask{color:var(--down)}
+.ticket{background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--violet) 22%,var(--panel)),var(--panel));}
+.tk-title{text-align:center;font-weight:700;font-size:1.15rem;margin-top:2px}
+.tk-sub{text-align:center;color:var(--muted);font-size:.85rem}
+.tk-amt{display:flex;justify-content:center;align-items:center;margin:14px 0 6px}
+.tk-amt span{font-family:var(--mono);font-size:2.8rem;font-weight:600;color:var(--down)}
+.tk-amt input{font-family:var(--mono);font-size:2.8rem;font-weight:600;width:6ch;background:transparent;border:none;color:var(--down);text-align:left;padding:0}
+.tk-amt input:focus{outline:none;border-bottom:2px solid var(--cyan)}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chip{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.82rem}
+.tk-rows{margin-top:14px}
+.tk-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.tk-row span:first-child{color:var(--muted)}
+.tk-row b{font-family:var(--mono);font-weight:600}
+.btc{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#F7931A;color:#fff;font-size:.7rem;font-weight:700;margin-right:6px;vertical-align:-3px}
+.buy{width:100%;margin-top:14px;padding:12px;font-size:1rem;background:linear-gradient(90deg,var(--cyan),var(--violet));border:none}
+.ret{display:inline-block;font-family:var(--mono);font-weight:600;padding:6px 14px;border-radius:999px;font-size:1.05rem}
+.ret.pos{background:color-mix(in srgb,var(--up) 22%,transparent);color:var(--up);box-shadow:0 0 18px color-mix(in srgb,var(--up) 35%,transparent)}
+.ret.neg{background:color-mix(in srgb,var(--down) 22%,transparent);color:var(--down);box-shadow:0 0 18px color-mix(in srgb,var(--down) 35%,transparent)}
+.ring{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:6px}
+.ring svg{width:46px;height:46px}
+.warnbox{border:1px solid var(--amber);color:var(--amber);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+
+.theory code{font-family:var(--mono);font-size:.85rem;background:var(--panel2);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Stochastik <span class="s">Arena</span></h1>
+  <span class="small">Predict the market with probability theory. Beat the models, the market maker, and the oracle.</span>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="arena">Arena</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="real">Real data</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="desk">Option Desk</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="research">Research</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="theory">Models</button>
+  </div>
+</header>
+
+<div id="tab-arena">
+  <div class="bar">
+    <label>Difficulty
+      <select id="diff">
+        <option value="easy">Easy — GBM, parameters shown</option>
+        <option value="medium">Medium — hidden model</option>
+        <option value="hard">Hard — jumps, regimes, drift</option>
+        <option value="live" selected>LIVE — real Bitcoin market</option>
+      </select></label>
+    <label id="liveHWrap" class="hidden">Horizon <select id="liveH"><option value="0">Random</option><option value="5">5 min</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select></label>
+    <label id="speedWrap">Speed <input id="speed" type="range" min="1" max="60" value="10"> <span id="speedv" class="mono">10</span> ticks/s</label>
+    <label><input id="exam" type="checkbox" checked> Exam mode (hide models until you lock)</label>
+    <label><input id="auto" type="checkbox"> Auto next round</label>
+    <button id="newMarket" class="ghost" type="button">New market</button>
+    <button id="reset" class="ghost" type="button">Reset stats</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="ticker">
+        <span class="px" id="px">—</span>
+        <span class="chg" id="chg">—</span>
+        <span class="pill" id="phasePill">idle</span>
+        <span class="small" id="clock"></span>
+      </div>
+      <div class="chartwrap"><canvas id="chart" role="img" aria-label="Live price chart"></canvas></div>
+      <div class="row">
+        <button id="freeBtn" class="ghost" type="button">Watch market</button>
+        <button id="roundBtn" type="button">Start round</button>
+        <span class="small">1 tick = 1 hour of market time. Cone = model ±1σ / ±2σ.</span>
+      </div>
+      <p class="small" id="easyParams"></p>
+    </div>
+
+    <div class="panel locked" id="meterPanel">
+      <div class="veil" id="veil">Exam mode: commit your probability first.<br>The models reveal themselves after you lock.</div>
+      <h2>Prediction meter</h2>
+      <div id="gauge"></div>
+      <div id="meter"></div>
+      <div id="extra" class="small" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>This round</h2>
+      <div id="question" class="q muted">Press <b>Start round</b>. The market freezes, you get a question.</div>
+      <div id="betUI" class="hidden">
+        <label class="small" for="guess">Your probability that price ends above the strike</label>
+        <div class="row" style="margin-top:2px">
+          <input id="guess" type="range" min="1" max="99" value="50" style="flex:1">
+          <span class="big" id="guessv" style="font-size:1.8rem">50%</span>
+        </div>
+        <h3>Optional trade: digital option, pays $100 if S<sub>T</sub> &gt; K</h3>
+        <div class="small" id="mmQuote"></div>
+        <div class="row">
+          <label class="small">Contracts <input id="qty" type="number" min="0" max="500" step="1" value="0" style="width:80px"></label>
+          <button class="yes" id="buyYes" type="button">Buy YES</button>
+          <button class="no" id="buyNo" type="button">Buy NO</button>
+          <span class="small" id="tradeSel">No trade</span>
+        </div>
+        <div class="kelly" id="kelly">Kelly sizing appears after you lock (exam mode) — or now, in training mode.</div>
+        <div class="row"><button id="lockBtn" type="button">Lock prediction and run</button></div>
+      </div>
+      <div id="resultBox"></div>
+      <div id="pendingBox"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Scoreboard</h2>
+      <div class="stat" id="stats"></div>
+      <h3>Is your skill real?</h3>
+      <div id="skillBox"></div>
+      <h3>Calibration (your forecasts)</h3>
+      <div id="calib"></div>
+      <p class="small">Perfect calibration = dots on the diagonal: when you say 30%, it happens 30% of the time.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <h2>Walk-forward backtest</h2>
+    <div id="btBox"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Returns vs normal</h2>
+      <div class="chartwrap" style="height:200px"><canvas id="hist" role="img" aria-label="Histogram of recent returns"></canvas></div>
+      <p class="small" id="histNote"></p>
+    </div>
+    <div class="panel">
+      <h2>Round history</h2>
+      <div class="scroll"><table><thead><tr><th>#</th><th>Truth</th><th class="n">You</th><th class="n">Ens.</th><th class="n">Oracle</th><th class="n">Hit</th><th class="n">P/L</th></tr></thead><tbody id="histTbl"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-real" class="hidden">
+  <div class="panel">
+    <h2>Run the meter on real prices</h2>
+    <p class="small">The page cannot reach the internet, so paste prices yourself: oldest first, one per line (exchange export, CoinGecko, Eurex, anything). All models below run on your data.</p>
+    <textarea id="realData" placeholder="83010&#10;83120&#10;82950&#10;..."></textarea>
+    <div class="row">
+      <label class="small">Steps until horizon <input id="realH" type="number" value="24" min="1" style="width:90px"></label>
+      <label class="small">Strike K <input id="realK" type="number" value="" placeholder="auto" style="width:120px"></label>
+      <button id="realRun" type="button">Run models</button>
+    </div>
+    <div id="realOut" style="margin-top:14px"></div>
+  </div>
+</div>
+
+
+<div id="tab-desk" class="hidden">
+  <div id="deskWarn" class="warnbox hidden"></div>
+  <div class="panel desk-top" style="margin-bottom:14px">
+    <div>
+      <div class="small">BTC · <span id="dSrc">—</span></div>
+      <div class="dpx" id="dPx">—</div>
+      <div class="dclock" id="dClock">—</div>
+    </div>
+    <div>
+      <div class="small" style="margin-bottom:6px">Expiry</div>
+      <div class="exps" id="dExps"></div>
+    </div>
+    <div>
+      <label class="small" for="dVolSrc">Quotes / volatility</label>
+      <select id="dVolSrc" style="width:100%;margin-top:4px"><option value="real" disabled>Deribit real quotes (market test)</option><option value="model">Sim: model GARCH σ (circular)</option><option value="deribit">Sim: Deribit ATM IV + synthetic smile</option><option value="manual">Sim: manual σ</option></select>
+      <div class="row" id="dManWrap" style="margin-top:6px" hidden><input id="dMan" type="range" min="10" max="150" value="45" style="flex:1"><span class="mono" id="dManV">45%</span></div>
+      <div class="small mono" id="dVolInfo" style="margin-top:6px">—</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Best trade per expiry</h2><span class="small" id="dBestNote"></span></div>
+    <div class="bestgrid" id="dBest"></div>
+    <p class="small" id="dBestFoot"></p>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><h2 style="margin:0">Option chain <span class="small" id="dChainNote"></span></h2><div class="seg" role="group" aria-label="Calls or puts"><button type="button" class="segb" id="dSideC" aria-pressed="true">Calls ↑</button><button type="button" class="segb put" id="dSideP" aria-pressed="false">Puts ↓</button></div></div>
+      <div class="scroll"><table class="chain" id="dChain"></table></div>
+      <p class="small">Switch Calls ↑ / Puts ↓ above. Tap any bid/ask to load it into the ticket. Cell glow = probability of finishing in the money. <span id="dChainSrc">Sim mode: Black-76 with a synthetic smile, dealer spread and 2% fee. In “Deribit real quotes” mode the chain shows Deribit’s live bid/ask (BTC × index) and expiries.</span></p>
+    </div>
+    <div class="panel ticket">
+      <div class="seg" style="display:flex;justify-content:center;margin-bottom:10px" role="group" aria-label="Option type"><button type="button" class="segb" id="tkC" aria-pressed="true">Call — bet up</button><button type="button" class="segb put" id="tkP" aria-pressed="false">Put — bet down</button></div>
+      <div class="seg" style="display:flex;justify-content:center;margin-bottom:10px" role="group" aria-label="Buy or sell"><button type="button" class="segb" id="tkLong" aria-pressed="true">Buy (long)</button><button type="button" class="segb put" id="tkShort" aria-pressed="false">Sell (short)</button></div>
+      <div class="tk-title" id="tkTitle">Select Amount</div>
+      <div class="tk-sub" id="tkAvail">$0.00 available</div>
+      <div class="tk-amt"><span>$</span><input id="tkAmt" type="number" min="1" step="1" value="100" aria-label="Amount in dollars"></div>
+      <div class="chips"><button class="chip" data-a="10" type="button">$10</button><button class="chip" data-a="50" type="button">$50</button><button class="chip" data-a="100" type="button">$100</button><button class="chip" data-a="500" type="button">$500</button></div>
+      <div class="tk-rows">
+        <div class="tk-row"><span>Option</span><b id="tkOpt">—</b></div>
+        <div class="tk-row"><span>Size</span><b id="tkSize">—</b></div>
+        <div class="tk-row"><span>Market</span><b id="tkMkt">—</b></div>
+        <div class="tk-row"><span>Breakeven price</span><b id="tkBE">—</b></div>
+        <div class="tk-row"><span>Fair value (model)</span><b id="tkFair">—</b></div>
+        <div class="tk-row"><span>Max loss</span><b id="tkMax">—</b></div>
+      </div>
+      <div class="ring"><svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" stroke="var(--panel2)" stroke-width="5" fill="none"/><circle id="tkRing" cx="23" cy="23" r="19" stroke="var(--cyan)" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="0" transform="rotate(-90 23 23)"/></svg><div><div class="small">Expires in</div><div class="mono" id="tkLeft" style="font-weight:600">—</div></div></div>
+      <button class="buy" id="tkBuy" type="button">Buy option</button>
+      <div class="small" id="tkMsg" style="text-align:center;margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px"><h2>Profit / Loss Simulator</h2><span class="small">BTC price at expiration</span></div>
+      <div class="chartwrap" style="height:300px"><canvas id="dPL" role="img" aria-label="Profit and loss at expiration"></canvas></div>
+      <input id="dSlide" type="range" min="0" max="1000" value="500" style="width:100%;margin-top:8px" aria-label="BTC price at expiration">
+      <div style="text-align:center;margin-top:6px"><span class="small">If BTC is <b class="mono" id="dSlideP">—</b> at expiry, your return will be</span><br><span class="ret pos" id="dRet">—</span></div>
+      <p class="small" id="dPLNote" style="text-align:center"></p>
+    </div>
+    <div class="panel">
+      <h2>Prediction meter — this option</h2>
+      <div id="dGauge"></div>
+      <div id="dMeter"></div>
+      <div class="small" id="dMeterX" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Positions</h2><span class="small" id="dPnl"></span></div>
+    <div class="scroll"><table id="dPos"></table></div>
+    <div class="row"><button class="ghost" id="dReset" type="button">Reset desk wallet</button><span class="small">Paper money only. Fills are simulated at the shown bid/ask (Deribit: 3 bp fee capped at 12.5% of premium; min. real size 0.1 BTC).</span></div>
+  </div>
+</div>
+
+<div id="tab-research" class="hidden">
+  <div class="panel">
+    <h2>Research: is there an edge over years, not hours?</h2>
+    <p class="small" style="max-width:80ch">Loads BTC daily closes since 2019 (Binance) and Deribit's DVOL (30-day implied vol index, since 2021). Tests (a) whether implied variance exceeds realised variance (variance risk premium) with Newey–West standard errors, (b) whether your σ-models forecast 30-day realised variance better than the market (QLIKE + Diebold–Mariano), and (c) a short-variance strategy with Sharpe, drawdown, stress windows and the deflated Sharpe ratio.</p>
+    <div class="row">
+      <label class="small">Cost per trade (vol points) <input id="rsCost" type="number" min="0" step="0.5" value="1.5" style="width:70px"></label>
+      <label class="small">Strategy variants tried, N <input id="rsN" type="number" min="1" step="1" value="10" style="width:70px"></label>
+      <button id="rsRun" type="button">Run long-history test</button>
+    </div>
+    <div id="rsOut" style="margin-top:12px"><p class="small">Press run. Needs the LIVE file opened directly in your browser.</p></div>
+  </div>
+</div>
+
+<div id="tab-theory" class="hidden">
+  <div class="panel theory">
+    <h2>What generates the market (hidden truth)</h2>
+    <p><b>GBM</b> — <code>dS = μS dt + σS dW</code>. Log returns i.i.d. normal. Black-Scholes world.</p>
+    <p><b>GARCH(1,1)</b> — <code>σ²ₜ₊₁ = ω + α rₜ² + β σ²ₜ</code>. Volatility clusters: big moves follow big moves.</p>
+    <p><b>Heston</b> — <code>dv = κ(θ − v)dt + ξ√v dZ</code>, corr(dW,dZ) = ρ. Volatility is itself random and mean-reverting.</p>
+    <p><b>Merton jump-diffusion</b> — GBM plus Poisson jumps (rate λ) with normal sizes N(μ_J, σ_J²). Fat tails.</p>
+    <p><b>Regime switching</b> — a hidden 2-state Markov chain (calm / stress) chooses σ. Script Kap. 20–22.</p>
+    <h2>The prediction meter (what you compete against)</h2>
+    <p><b>Sample σ + CLT</b> — unbiased s² (Bsp. 15.14), ln(S_T/S) ≈ N(−½Hs², Hs²) by Satz 14.3.</p>
+    <p><b>EWMA</b> — RiskMetrics <code>σ²ₜ = λσ²ₜ₋₁ + (1−λ)rₜ²</code>, λ = 0.94. Reacts faster to new volatility.</p>
+    <p><b>GARCH fit</b> — maximum likelihood over a grid (ML principle, Def. 15.9), variance targeting, multi-step forecast <code>V + (α+β)^(k−1)(σ²ₜ₊₁ − V)</code>.</p>
+    <p><b>Jump model</b> — robust σ via MAD, jumps flagged at 4σ, Poisson mixture <code>Σₖ P(N=k)·Φ(·)</code>.</p>
+    <p><b>Regime chain</b> — classify calm/stress, estimate transition matrix (Def. 20.8), stationary π (Def. 22.1), Chapman–Kolmogorov (Satz 20.6) for expected variance.</p>
+    <p><b>Bootstrap</b> — resample observed returns; frequency → probability by the strong LLN (Satz 12.5).</p>
+    <p><b>HAR-ridge</b> — <code>ln RV(next H) = β₀ + β₅ ln RV₅ + β₃₀ ln RV₃₀ + β₁₂₀ ln RV₁₂₀ + ε</code>, ridge <code>β̂ = (ZᵀZ + λI)⁻¹Zᵀy</code> on standardised features, forecast <code>exp(ŷ + ½s²)</code> (lognormal mean). Predicts volatility (low noise), not direction.</p>
+    <p><b>Heston SV</b> — <code>dv = κ(θ − v)dt + ξ√v dZ</code>, corr(dW,dZ) = ρ. Fitted by method of moments on 10-step block realised variances A<sub>k</sub>: for block averages of a CIR process plus i.i.d. measurement noise, <code>γ(h) ∝ e^{−κb(h−1)}</code> for h ≥ 1, so <code>φ̂ = γ̂(2)/γ̂(1)</code> is unaffected by the noise; then <code>σ_v² = γ(1)/((1−φ)/(κb))²</code>, <code>ξ² = 2κσ_v²/θ</code>, and the spot variance v₀ is the best linear predictor from the last block. P(S_T &gt; K) by Gil-Pelaez inversion of the characteristic function (Albrecher "little trap" form, 96-point Gauss–Legendre).</p>
+    <p><b>Fokker–Planck liquidity</b> — the corrected version of the "Schrödinger potential well" idea. Free Schrödinger evolution spreads ballistically (variance ∝ t²) and cannot start from a known price (|K(x,t)|² is constant in x); its imaginary-time version is a diffusion. So: <code>dX = −U'(X)dt + σdW</code> with <code>U = −(σ²/2)κ ln(Vol(x) + ε)</code>, Vol = kernel volume-at-price profile (time-at-price in simulation). Kolmogorov forward equation <code>∂p/∂t = −∂ₓ(b p) + (σ²/2)∂ₓₓp</code>, solved from δ(x) with a Scharfetter–Gummel scheme (mass-conserving, positive, exact discrete p∞ ∝ (Vol+ε)<sup>κ</sup>). κ = 0 is the random walk, κ &gt; 0 means liquidity attracts, κ &lt; 0 means liquidity repels (the "barrier" hypothesis). κ is chosen by the backtest, with a 1-nat penalty. Switched off beyond 120 steps.</p>
+    <p><b>fGn / Hurst</b> — <code>Var(ΣX) = Σ Var + 2Σ Cov</code>; for fractional Gaussian noise <code>Var(block of h) = σ²h^{2H}</code> and consecutive equal blocks have correlation <code>2^{2H−1} − 1</code>. Ĥ by DFA-1; finite-sample bias removed with 24 shuffled surrogates (which have H = ½ by construction), giving also a z-test of H = ½. Forecast = exact Gaussian conditioning on the last block.</p>
+    <p><b>Hawkes–Clark</b> — discrete self-exciting intensity <code>λ_t = μ + a Σ e^{−β(k−1)} N_{t−k}</code>, branching ratio n = a/(1 − e^{−β}) &lt; 1 (n ≥ 1 would be explosive). Fitted by Poisson quasi-ML (consistent for the conditional mean even though trade counts are overdispersed). Clark's subordination: return variance ∝ number of trades, so <code>Var(X_H) = ĉ·E[ΣN]</code>. Needs real trade counts (Binance/Kraken live); inactive otherwise.</p>
+    <p><b>Walk-forward backtest</b> — every model is refitted at each past test point on data before it only, scored on the next non-overlapping window at 4 strikes. Diebold–Mariano t-test of the log-loss difference against Sample σ: a model "beats σ̂" only if t &lt; −2. The ensemble is scored with walk-forward weights too.</p>
+    <p><b>Ensemble</b> — <code>w_i ∝ exp(−[backtest log score_i + ½·live log loss_i])</code> (Bayesian model averaging / Hedge). Inactive models get weight 0. The predictive density is the same linear pool <code>f = Σ w_i f_i</code>, which the Option Desk integrates against option payoffs.</p>
+    <p><b>Best trade per expiry</b> — for each expiry, every strike × call/put × buy/sell: EV = ±(E<sub>P</sub>[payoff] − price after 2% fee), ES97.5 = mean loss in the worst 2.5% under f. Kept only if EV &gt; 0 and ≥ 70% of model weight agrees on the sign; ranked by EV/ES (return per unit of tail risk). Otherwise "No trade". No model can promise profit: under no-arbitrage there is no strategy with positive payoff in every state, so the only defensible claim is a positive expectation under a model that has passed out-of-sample tests.</p>
+    <p><b>Bounds</b> — Chebyshev (Kor. 12.7) and the sharper one-sided Cantelli inequality <code>P(X − EX ≥ ε) ≤ σ²/(σ² + ε²)</code>.</p>
+    <h2>Scoring</h2>
+    <p><b>Brier score</b> <code>(p − o)²</code>, lower is better; always saying 50% scores 0.25. <b>Log loss</b> <code>−[o ln p + (1−o) ln(1−p)]</code> punishes confident mistakes hard. <b>Oracle</b> = true probability, computed by Monte Carlo from the hidden model's actual state — the best anyone could do.</p>
+    <p><b>Kelly</b> — buying at price c a contract that wins with probability w: optimal fraction <code>f* = (w − c)/(1 − c)</code>. The meter suggests half-Kelly, because your w is an estimate.</p>
+    <h2>Live mode</h2>
+    <p>Opened as a local file, the page reads public market data (no account, no key): 500 one-minute candles via REST for history, then every trade via WebSocket. Trades are aggregated into 1-minute bars; σ is annualised with √525,600. Sources tried in order: Binance, Binance market-data mirror, Coinbase, Kraken.</p>
+    <p>Live rounds have a 30-second lock window because a real market cannot be paused. Several rounds can run at once. There is no oracle: only your average Brier score and calibration over many rounds tell you whether you have skill.</p>
+    <p class="small">Simulation only. A model that beats this game has learned the simulator, not the real market — real data adds regime changes and costs no simulator fully captures.</p>
+  </div>
+<div class="panel theory" style="margin-top:14px">
+    <h2>v5: what makes the desk's numbers honest</h2>
+    <p><b>1 · ℙ vs ℚ.</b> EV = E<sub>ℙ</sub>[payoff − delivery fee] − (Deribit ask + fee) for a buy, (Deribit bid − fee) − E<sub>ℙ</sub>[payoff + fee] for a sell. The models only estimate ℙ; the price comes from the market. Deribit IV is never an input to the ensemble, otherwise the circularity returns.</p>
+    <p><b>2 · Standard error of EV.</b> Law of total variance over the model posterior: Var = Σ wᵢ(Eᵢ − Ē)² (between models) + estimation error of σ̂. For σ̂² = (1/n)Σ rₜ², the CLT for weakly dependent sequences gives √n(σ̂² − σ²) → N(0, σ²<sub>LR</sub>) with σ²<sub>LR</sub> = Σ<sub>k∈ℤ</sub> Cov(r₀², r<sub>k</sub>²), estimated by Newey–West (Bartlett weights, L = ⌊1.5 n<sup>1/3</sup>⌋). Delta method with g(x) = ½ log x: SE(log σ̂) ≈ σ̂<sub>LR</sub>/(2√n σ̂²). Then SE<sub>est</sub>(EV) ≈ |∂E/∂log σ|·SE(log σ̂), the derivative by central differences after scaling the ensemble density by (1 ± 5%).</p>
+    <p><b>3 · Selection bias.</b> For noisy estimates X̂ᵢ = Xᵢ + εᵢ, E[maxᵢ X̂ᵢ] ≥ maxᵢ E[X̂ᵢ] (Jensen, max is convex). Scanning N trades, the desk requires EV − z*·SE &gt; 0 with z* = Φ⁻¹(1 − α/N), α = 5%. By Bonferroni (σ-subadditivity of ℙ), P(any false positive) ≤ Σ α/N = α. Conservative under positive dependence between neighbouring strikes.</p>
+    <p><b>4 · Tail risk.</b> Each recommendation shows ES97.5 unhedged (worst model with weight ≥ 2%), ES97.5 after a static delta hedge V − dir·Δ·(S<sub>T</sub> − S₀), and P&amp;L under ±10/20/30% gaps. Static hedge only: a continuously re-hedged option earns ½∫Γ S²(σ²<sub>realised</sub> − σ²<sub>implied</sub>) dt, which the Research tab approximates with variance swaps.</p>
+    <p><b>5 · Data.</b> Horizons over 4 h use 1000 hourly Binance bars (≈ 42 days) instead of 480 one-minute bars (8 h): estimating a weekly σ from 8 hours mostly measures intraday noise.</p>
+    <p><b>6 · Long history.</b> Research tab: VRP t-statistic with HAC errors (overlapping 30-day windows), QLIKE L(RV,F) = RV/F − log(RV/F) − 1 (Patton 2011), Diebold–Mariano with HAC, deflated Sharpe (Bailey &amp; López de Prado 2014).</p>
+  </div>
+</div>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let DT=1/8760; const WIN=240, WINL=480, S0=83040;
+
+// ---------- math ----------
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));}
+const Phi=x=>0.5*(1+erf(x/Math.SQRT2));
+const phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+let spare=null;
+function randn(){ if(spare!==null){const s=spare;spare=null;return s;} let u=0,v=0; while(!u)u=Math.random(); v=Math.random(); const r=Math.sqrt(-2*Math.log(u)); spare=r*Math.sin(2*Math.PI*v); return r*Math.cos(2*Math.PI*v); }
+const U=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function poisson(l){ if(l<=0) return 0; let L=Math.exp(-l),k=0,p=1; do{k++;p*=Math.random();}while(p>L); return k-1; }
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=(x,d=0)=>isFinite(x)?x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";
+const usd=(x,d=0)=>isFinite(x)?(x<0?"−$":"$")+fmt(Math.abs(x),d):"—";
+const pct=(x,d=1)=>isFinite(x)?fmt(100*x,d)+"%":"—";
+function mean(a){let s=0;for(const x of a)s+=x;return s/a.length;}
+function varU(a){const m=mean(a);let s=0;for(const x of a)s+=(x-m)*(x-m);return s/(a.length-1);}
+function median(a){const b=[...a].sort((x,y)=>x-y),n=b.length;return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2;}
+
+// ---------- hidden truth ----------
+function newTruth(diff){
+  const pool= diff==="easy"? ["GBM"] : diff==="medium"? ["GBM","GARCH","Heston"] : ["GBM","GARCH","Heston","Jump","Regime"];
+  const model=pick(pool);
+  const drift= diff==="hard"? U(-1.5,1.5) : diff==="medium"? U(-0.3,0.3) : 0;
+  let p={mu:drift}, st={};
+  if(model==="GBM"){ p.sigma=U(0.3,0.9); }
+  if(model==="GARCH"){ const vol=U(0.35,0.8), V=vol*vol*DT, a=U(0.05,0.15), pers=U(0.9,0.985); p={...p,alpha:a,beta:pers-a,omega:V*(1-pers),longVol:vol}; st.h=V*U(0.5,2); }
+  if(model==="Heston"){ const vbar=U(0.3,0.8); p={...p,kappa:U(20,80),theta:vbar*vbar,xi:U(1,3),rho:U(-0.7,0)}; st.v=p.theta*U(0.5,1.8); }
+  if(model==="Jump"){ p={...p,sigma:U(0.3,0.55),lambda:U(60,200),muJ:U(-0.025,0.01),sJ:U(0.01,0.035)}; }
+  if(model==="Regime"){ p={...p,s1:U(0.25,0.45),s2:U(0.8,1.5),p12:U(0.005,0.02),p21:U(0.02,0.06)}; st.reg=0; }
+  return {model,p,st};
+}
+function stepTruth(T,st){ // returns log return for one tick, mutates st
+  const p=T.p, z=randn();
+  switch(T.model){
+    case "GBM": return (p.mu-0.5*p.sigma*p.sigma)*DT+p.sigma*Math.sqrt(DT)*z;
+    case "GARCH": { const h=st.h, r=p.mu*DT-0.5*h+Math.sqrt(h)*z; st.h=p.omega+p.alpha*r*r+p.beta*h; return r; }
+    case "Heston": { const v=Math.max(st.v,1e-6), z2=p.rho*z+Math.sqrt(1-p.rho*p.rho)*randn();
+      const r=(p.mu-0.5*v)*DT+Math.sqrt(v*DT)*z; st.v=Math.max(v+p.kappa*(p.theta-v)*DT+p.xi*Math.sqrt(v*DT)*z2,1e-6); return r; }
+    case "Jump": { const k=poisson(p.lambda*DT); let j=0; for(let i=0;i<k;i++) j+=p.muJ+p.sJ*randn();
+      const comp=p.lambda*(Math.exp(p.muJ+0.5*p.sJ*p.sJ)-1);
+      return (p.mu-comp-0.5*p.sigma*p.sigma)*DT+p.sigma*Math.sqrt(DT)*z+j; }
+    case "Regime": { if(st.reg===0&&Math.random()<p.p12) st.reg=1; else if(st.reg===1&&Math.random()<p.p21) st.reg=0;
+      const s=st.reg?p.s2:p.s1; return (p.mu-0.5*s*s)*DT+s*Math.sqrt(DT)*z; }
+  }
+}
+function truthLabel(T,full){
+  const p=T.p, mu=` μ=${pct(p.mu,0)}`;
+  if(!full) return T.model;
+  switch(T.model){
+    case "GBM": return `GBM σ=${pct(p.sigma,0)}${mu}`;
+    case "GARCH": return `GARCH α=${fmt(p.alpha,3)} β=${fmt(p.beta,3)} long-run σ=${pct(p.longVol,0)}${mu}`;
+    case "Heston": return `Heston κ=${fmt(p.kappa,0)} √θ=${pct(Math.sqrt(p.theta),0)} ξ=${fmt(p.xi,2)} ρ=${fmt(p.rho,2)}${mu}`;
+    case "Jump": return `Merton σ=${pct(p.sigma,0)} λ=${fmt(p.lambda,0)}/yr μJ=${pct(p.muJ,1)} σJ=${pct(p.sJ,1)}${mu}`;
+    case "Regime": return `Regime σ calm ${pct(p.s1,0)} / stress ${pct(p.s2,0)}, p₁₂=${fmt(p.p12,3)} p₂₁=${fmt(p.p21,3)}${mu}`;
+  }
+}
+function oracleProb(T,S,K,H,n=3000){
+  let c=0; const L=Math.log(K/S);
+  for(let i=0;i<n;i++){ const st={...T.st}; let x=0; for(let j=0;j<H;j++) x+=stepTruth(T,st); if(x>L) c++; }
+  return c/n;
+}
+
+// ---------- estimators (the prediction meter) ----------
+// ================= v4 models (HAR-ridge, Heston, Fokker–Planck, fGn/Hurst, Hawkes–Clark) =================
+function solveLin(A,b){ const n=b.length, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r; [M[c],M[p]]=[M[p],M[c]];
+    if(Math.abs(M[c][c])<1e-14) return null;
+    for(let r=c+1;r<n;r++){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; } }
+  const x=new Array(n).fill(0); for(let r=n-1;r>=0;r--){ let t=M[r][n]; for(let k=r+1;k<n;k++) t-=M[r][k]*x[k]; x[r]=t/M[r][r]; } return x; }
+// ---- HAR-ridge (Corsi 2009): ln RV_{t+1..t+h} = b0 + Σ b_w ln RV_w + e, ridge on standardised features
+function harVar(r,H){
+  const n=r.length, Wd=[5,30,120], wmax=120, cs=[0]; for(const x of r) cs.push(cs[cs.length-1]+x*x);
+  const avg=(a,b)=>(cs[b+1]-cs[a])/(b-a+1), s2=cs[n]/n, eps=s2*1e-3+1e-18;
+  const Hf=Math.max(1,Math.min(Math.round(H),Math.floor((n-wmax)/4)));
+  const X=[],Y=[]; for(let t=wmax-1;t+Hf<n;t++){ X.push(Wd.map(w=>Math.log(avg(t-w+1,t)+eps))); Y.push(Math.log(avg(t+1,t+Hf)+eps)); }
+  if(X.length<20) return {v:s2,ok:false};
+  const p=Wd.length, mu=[],sd=[]; for(let j=0;j<p;j++){ const c=X.map(x=>x[j]); mu.push(mean(c)); sd.push(Math.sqrt(varU(c))||1); }
+  const Z=X.map(x=>x.map((v,j)=>(v-mu[j])/sd[j])), ym=mean(Y), lam=0.1*Z.length;
+  const A=[...Array(p)].map((_,i)=>[...Array(p)].map((_,j)=>Z.reduce((a,z)=>a+z[i]*z[j],0)+(i===j?lam:0)));
+  const bb=[...Array(p)].map((_,i)=>Z.reduce((a,z,k)=>a+z[i]*(Y[k]-ym),0));
+  const beta=solveLin(A,bb); if(!beta) return {v:s2,ok:false};
+  let rss=0,tss=0; Z.forEach((z,k)=>{ const f=ym+z.reduce((a,v,j)=>a+v*beta[j],0); rss+=(Y[k]-f)**2; tss+=(Y[k]-ym)**2; });
+  const zN=Wd.map((w,j)=>(Math.log(avg(n-w,n-1)+eps)-mu[j])/sd[j]);
+  const yhat=ym+zN.reduce((a,v,j)=>a+v*beta[j],0), s2res=rss/Math.max(1,Z.length-p-1);
+  return {v:Math.exp(yhat+0.5*s2res), beta:beta.map((b,j)=>b/sd[j]), r2:1-rss/tss, ok:true};
+}
+// ---- complex helpers for Heston
+const cA=(a,b)=>[a[0]+b[0],a[1]+b[1]], cS=(a,b)=>[a[0]-b[0],a[1]-b[1]], cM=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const cD=(a,b)=>{ const d=b[0]*b[0]+b[1]*b[1]; return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]; };
+const cExp=a=>{ const e=Math.exp(a[0]); return [e*Math.cos(a[1]),e*Math.sin(a[1])]; };
+const cLog=a=>[Math.log(Math.hypot(a[0],a[1])),Math.atan2(a[1],a[0])];
+const cSqrt=a=>{ const m=Math.hypot(a[0],a[1]), re=Math.sqrt((m+a[0])/2), im=Math.sqrt(Math.max(0,(m-a[0])/2)); return [re,a[1]<0?-im:im]; };
+// Heston characteristic function of X=ln(S_T/S_0), zero drift (martingale price), "little trap" form (Albrecher et al. 2007)
+function hestonCF(u,P,tau){
+  const {kap,th,xi,rho,v0}=P, iu=[0,u], x2=xi*xi;
+  const bmr=[kap,-rho*xi*u];                                // κ − ρξ i u
+  const d=cSqrt(cA(cM(bmr,bmr),[x2*u*u,x2*u]));            // sqrt((κ−ρξiu)² + ξ²(iu+u²))
+  const g=cD(cS(bmr,d),cA(bmr,d)), e=cExp([-d[0]*tau,-d[1]*tau]);
+  const one=[1,0], ge=cM(g,e);
+  const C=cM([kap*th/x2,0], cS(cM(cS(bmr,d),[tau,0]), cM([2,0],cLog(cD(cS(one,ge),cS(one,g))))));
+  const D=cM(cD(cS(bmr,d),[x2,0]), cD(cS(one,e),cS(one,ge)));
+  return cExp(cA(C,cM(D,[v0,0])));
+}
+// Gauss–Legendre nodes on [0,1] (n=96), computed once by Newton iteration
+const GL=(function(n){ const x=[],w=[]; for(let i=1;i<=n;i++){ let z=Math.cos(Math.PI*(i-0.25)/(n+0.5)),pp=0; for(let it=0;it<100;it++){ let p1=1,p2=0; for(let j=1;j<=n;j++){ const p3=p2; p2=p1; p1=((2*j-1)*z*p2-(j-1)*p3)/j; } pp=n*(z*p1-p2)/(z*z-1); const z1=z; z=z1-p1/pp; if(Math.abs(z-z1)<1e-14) break; } x.push((1-z)/2); w.push(1/((1-z*z)*pp*pp)); } return {x,w}; })(96);
+function hestonFit(r){
+  const n=r.length, b=10, nb=Math.floor(n/b); if(nb<12) return null;
+  const A=[],R=[]; for(let k=0;k<nb;k++){ let q=0,s=0; for(let j=k*b+(n-nb*b);j<(k+1)*b+(n-nb*b);j++){ q+=r[j]*r[j]; s+=r[j]; } A.push(q/b); R.push(s); }
+  const th=mean(A), ac=h=>{ let c=0; for(let k=h;k<nb;k++) c+=(A[k]-th)*(A[k-h]-th); return c/nb; };
+  const g0=ac(0), g1=ac(1), g2=ac(2);
+  let phi=(g1>0&&g2>0)?g2/g1:(g0>0?g1/g0:0.5); phi=clamp(phi,0.05,0.98);      // IV estimator: robust to iid RV noise
+  const kap=-Math.log(phi)/b, f=(1-phi)/(kap*b);
+  let sv2=g1>0?g1/(f*f):th*th*0.25; sv2=Math.max(sv2,1e-30);                   // σ_v² from γ(1) of block averages
+  let xi=Math.sqrt(clamp(2*kap*sv2/th, 1e-4*kap*th, 8*kap*th));                // CIR: σ_v² = θξ²/(2κ), numerically floored
+  const beta=clamp(sv2*f/g0,0,1), v0=Math.max(th*0.05,th+beta*(A[nb-1]-th));   // best linear predictor of spot variance
+  const dA=[],RR=[]; for(let k=0;k+1<nb;k++){ dA.push(A[k+1]-A[k]); RR.push(R[k]); }
+  const mR=mean(RR), mD=mean(dA); let cv=0,vr=0,vd=0; for(let k=0;k<dA.length;k++){ cv+=(RR[k]-mR)*(dA[k]-mD); vr+=(RR[k]-mR)**2; vd+=(dA[k]-mD)**2; }
+  const rho=clamp(cv/Math.sqrt(vr*vd||1),-0.9,0.9);
+  return {kap,th,xi,rho,v0,feller:2*kap*th>=xi*xi};
+}
+function hestonEV(P,H){ return P.th*H+(P.v0-P.th)*(1-Math.exp(-P.kap*H))/P.kap; }
+function hestonProb(P,H,L){ // Gil-Pelaez: P(X>L) = 1/2 + (1/π)∫ Re[e^{-iuL}φ(u)/(iu)] du
+  const U=14/Math.sqrt(hestonEV(P,H)); let s=0;
+  for(let i=0;i<GL.x.length;i++){ const u=U*GL.x[i], f=cM(cExp([0,-u*L]),hestonCF(u,P,H)); s+=GL.w[i]*f[1]/u; } // Re[z/(iu)] = Im z / u
+  return clamp(0.5+s*U/Math.PI,0,1);
+}
+function hestonPdf(P,H,xs){ const U=14/Math.sqrt(hestonEV(P,H)), phis=GL.x.map(t=>hestonCF(U*t,P,H));
+  return xs.map(x=>{ let s=0; for(let i=0;i<GL.x.length;i++){ const u=U*GL.x[i], z=cM(cExp([0,-u*x]),phis[i]); s+=GL.w[i]*z[0]; } return Math.max(0,s*U/Math.PI); }); }
+// ---- Fokker–Planck with liquidity potential (corrected version of the "Schrödinger" idea)
+// dX = −U'(X)dt + σ dW,  U(x) = −(σ²/2) κ ln(Vol(x)+ε)  ⇒  p_∞ ∝ (Vol+ε)^κ ;  κ=0 is the pure random walk
+const BSG=z=>Math.abs(z)<1e-8?1-z/2:z/(Math.exp(z)-1);
+function fpSolve(r,vol,sig2,H,kappas){
+  const n=r.length, sg=Math.sqrt(sig2), D=sig2/2, W=7*sg*Math.sqrt(H)+2*sg; let dx=0.5*sg, N=2*Math.ceil(W/dx)+1; if(N>601){ N=601; dx=2*W/(N-1); }
+  const c=(N-1)/2, xs=[...Array(N)].map((_,i)=>(i-c)*dx);
+  const y=new Array(n); let acc=0; for(let j=n-1;j>=0;j--){ y[j]=-acc; acc+=r[j]; }       // level after return j, relative to now
+  const useV=vol&&vol.length===n&&vol.every(v=>isFinite(v)&&v>=0)&&vol.some(v=>v>0), hb=Math.max(1.5*sg,1e-9);
+  const V=xs.map(x=>{ let s=0; for(let j=0;j<n;j++){ const z=(x-y[j])/hb; if(z*z<36) s+=(useV?vol[j]:1)*Math.exp(-0.5*z*z); } return s; });
+  const vm=Math.max(...V)||1, g=V.map(v=>Math.log(v/vm+0.05));
+  const out=kappas.map(kap=>{
+    // drift b = −U' = (σ²/2)κ g'; Péclet number per face z = b·dx/D = κ·(g_{i+1}−g_i). Scharfetter–Gummel flux
+    // J = (D/dx²)[B(−z)m_i − B(z)m_{i+1}], B(z)=z/(e^z−1): mass-conserving, positivity-preserving, and its zero-flux
+    // state satisfies m_{i+1}/m_i = e^{z} = e^{κΔg}, i.e. exactly the discrete p_∞ ∝ e^{κg}.
+    const Bm=[],Bp=[]; let mx=2; for(let i=0;i+1<N;i++){ const zz=kap*(g[i+1]-g[i]); Bm.push(BSG(-zz)); Bp.push(BSG(zz)); mx=Math.max(mx,Bm[i]+Bp[i]); }
+    const dt0=0.4*dx*dx/(D*mx), steps=Math.ceil(H/dt0), dt=H/steps, cf=D*dt/(dx*dx);
+    let m=new Float64Array(N); m[c]=1; const J=new Float64Array(N-1);
+    for(let s=0;s<steps;s++){ for(let i=0;i+1<N;i++) J[i]=cf*(Bm[i]*m[i]-Bp[i]*m[i+1]); for(let i=0;i+1<N;i++){ m[i]-=J[i]; m[i+1]+=J[i]; } }
+    return m; });
+  return {xs,dx,out,useV};
+}
+function fpProb(xs,dx,m,L){ let p=0; for(let i=0;i<xs.length;i++){ const lo=xs[i]-dx/2, hi=xs[i]+dx/2; if(lo>=L) p+=m[i]; else if(hi>L) p+=m[i]*(hi-L)/dx; } return clamp(p,0,1); }
+// ---- fGn / Hurst via DFA-1 with shuffle surrogates (finite-sample bias correction + z-test of H=1/2)
+function lcg(seed){ let s=seed>>>0||1; return ()=>{ s=(1664525*s+1013904223)>>>0; return s/4294967296; }; }
+function dfaH(r){ const n=r.length, m=mean(r), Y=[0]; for(const x of r) Y.push(Y[Y.length-1]+x-m);
+  const sc=[6,12,24,48,96].filter(s=>n/s>=4); if(sc.length<3) return NaN; const lx=[],ly=[];
+  for(const s of sc){ let F=0,cnt=0; for(let w=0;w+s<=n;w+=s){ let sx=0,sy=0,sxx=0,sxy=0; for(let i=0;i<s;i++){ const yy=Y[w+i+1]; sx+=i; sy+=yy; sxx+=i*i; sxy+=i*yy; }
+      const bb=(s*sxy-sx*sy)/(s*sxx-sx*sx), aa=(sy-bb*sx)/s; for(let i=0;i<s;i++){ const e=Y[w+i+1]-aa-bb*i; F+=e*e; } cnt+=s; }
+    lx.push(Math.log(s)); ly.push(0.5*Math.log(F/cnt)); }
+  const mx=mean(lx), my=mean(ly); let a=0,b=0; for(let i=0;i<lx.length;i++){ a+=(lx[i]-mx)*(ly[i]-my); b+=(lx[i]-mx)**2; } return a/b; }
+function hurstTest(r,nsh){ const H=dfaH(r), rnd=lcg(r.length*7919+13), hs=[];
+  for(let k=0;k<nsh;k++){ const a=r.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } hs.push(dfaH(a)); }
+  const m0=mean(hs), s0=Math.sqrt(varU(hs))||0.03; return {H, Hc:clamp(H-m0+0.5,0.2,0.8), z:(H-m0)/s0}; }
+// ---- discrete Hawkes on trade counts (Poisson QMLE), forecast feeds Clark's subordination: Var ∝ number of trades
+function hawkesFit(N){ const n=N.length, Nb=mean(N); if(!(Nb>0)) return null; let best=null;
+  for(const beta of [0.1,0.2,0.35,0.5,0.7,0.9,1.2]) for(const br of [0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95]){
+    const q=Math.exp(-beta), a=br*(1-q), mu=Nb*(1-br); let S=Nb/(1-q)*(br>0?1:0), ll=0;
+    for(let t=0;t<n;t++){ const lam=mu+a*S; ll+=N[t]*Math.log(lam)-lam; S=N[t]+q*S; }
+    if(!best||ll>best.ll) best={beta,br,q,a,mu,S,ll}; }
+  return best; }
+function hawkesExpect(P,H){ let S=P.S, tot=0; for(let k=0;k<H;k++){ const e=P.mu+P.a*S; tot+=e; S=e+P.q*S; } return tot; }
+
+const MODELS=["Sample σ + CLT","EWMA","GARCH fit","Jump model","Regime chain","Bootstrap","HAR-ridge vol","Heston SV","Fokker–Planck liquidity","fGn / Hurst","Hawkes–Clark"];
+const REFS=["Bsp 15.14 · Satz 14.3","RiskMetrics λ=0.94","ML (Def 15.9)","Poisson mixture","Def 20.8 · 22.1","SGGZ Satz 12.5","Corsi HAR · ridge","MoM (SGGZ 12.5) · Gil-Pelaez","Chapman–Kolmogorov → FP","Var(ΣX) mit Kovarianzen · DFA","Poisson-QML · Clark"];
+function probNormal(L,varH){ const sd=Math.sqrt(varH); return 1-Phi((L+0.5*varH)/sd); }
+function garchFit(r){
+  const s2=varU(r), m=mean(r); let best=null;
+  for(let a=0.02;a<=0.2001;a+=0.02) for(const pers of [0.8,0.85,0.9,0.93,0.95,0.97,0.98,0.99]){
+    const b=pers-a; if(b<=0) continue; const w=s2*(1-pers); let h=s2, ll=0;
+    for(const x of r){ const e=x-m; ll+=-0.5*(Math.log(h)+e*e/h); h=w+a*e*e+b*h; }
+    if(!best||ll>best.ll) best={a,b,w,pers,ll,hNext:h,V:s2};
+  }
+  return best;
+}
+const FCR={}; // horizon-independent fits (GARCH, Heston, DFA, Hawkes): shared across expiries
+const FC={}; // cache of strike-independent fits: one fit, many strikes (backtest, option chain)
+function predictAll(r,S,K,H,ctx,opt){
+  const n=r.length, L=Math.log(K/S), out=[];
+  { const ks=(opt&&opt.kappas)||null, kp=(opt&&isFinite(opt.kappa))?opt.kappa:(isFinite(G.llKappa)?G.llKappa:0), bt=!!(opt&&opt.bt);
+    if(FC.r!==r||FC.H!==H||FC.ctx!==ctx||FC.ks!==ks||FC.kap!==kp||FC.bt!==bt){ for(const k in FC) delete FC[k]; Object.assign(FC,{r,H,ctx,ks,kap:kp,bt}); }
+    if(FCR.r!==r||FCR.ctx!==ctx||FCR.bt!==bt){ for(const k in FCR) delete FCR[k]; Object.assign(FCR,{r,ctx,bt}); } }
+  const m=mean(r), s2=varU(r), s=Math.sqrt(s2);
+  // 1 sample
+  out.push({p:probNormal(L,H*s2), vol:s/Math.sqrt(DT), varH:H*s2, d:{k:"n",v:H*s2}});
+  // 2 EWMA
+  let ew=varU(r.slice(0,Math.min(20,n))); for(const x of r) ew=0.94*ew+0.06*x*x;
+  out.push({p:probNormal(L,H*ew), vol:Math.sqrt(ew/DT), varH:H*ew, d:{k:"n",v:H*ew}});
+  // 3 GARCH
+  const g=FCR.g||(FCR.g=garchFit(r)); let gv=0; for(let k=1;k<=H;k++) gv+=g.V+Math.pow(g.pers,k-1)*(g.hNext-g.V);
+  out.push({p:probNormal(L,gv), vol:Math.sqrt(gv/H/DT), varH:gv, d:{k:"n",v:gv}, note:`α̂=${fmt(g.a,2)} β̂=${fmt(g.b,2)}`});
+  // 4 Jumps
+  const med=median(r), sr=1.4826*median(r.map(x=>Math.abs(x-med))) || s;
+  const J=r.filter(x=>Math.abs(x-med)>4*sr), D=r.filter(x=>Math.abs(x-med)<=4*sr);
+  const lam=J.length/n, muJ=J.length?mean(J):0, sJ2=J.length>1?varU(J):(J.length?J[0]*J[0]*0.25:0), sd2=D.length>1?varU(D):s2;
+  let pj=0, vj=0; const LH=lam*H; let pk=Math.exp(-LH); const comps=[];
+  for(let k=0;k<=8;k++){ if(k>0) pk*=LH/k; const vv=H*sd2+k*sJ2, mm=-0.5*H*sd2+k*muJ; pj+=pk*(1-Phi((L-mm)/Math.sqrt(vv))); vj+=pk*(vv+mm*mm); comps.push({w:pk,m:mm,v:vv}); }
+  out.push({p:pj, vol:Math.sqrt(vj/H/DT), varH:vj, d:{k:"mix",c:comps}, note:`${J.length} jumps, λ̂=${fmt(lam/DT,0)}/yr`});
+  // 5 Regime chain
+  const w=6, rv=[]; for(let i=w-1;i<n;i++){ let q=0; for(let j=i-w+1;j<=i;j++) q+=r[j]*r[j]; rv.push(q/w); }
+  const thr=median(rv)*1.5, stt=rv.map(x=>x>thr?1:0), rr=r.slice(w-1);
+  let c=[[0,0],[0,0]]; for(let i=1;i<stt.length;i++) c[stt[i-1]][stt[i]]++;
+  const p01=(c[0][1]+0.5)/(c[0][0]+c[0][1]+1), p10=(c[1][0]+0.5)/(c[1][0]+c[1][1]+1);
+  const v0a=rr.filter((x,i)=>!stt[i]), v1a=rr.filter((x,i)=>stt[i]);
+  const v0=v0a.length>1?mean(v0a.map(x=>x*x)):s2, v1=v1a.length>1?mean(v1a.map(x=>x*x)):s2*3;
+  const pi1=p01/(p01+p10), lmb=1-p01-p10; let cur=stt[stt.length-1], rvH=0;
+  for(let k=1;k<=H;k++){ const ps=pi1+((cur?1:0)-pi1)*Math.pow(lmb,k); rvH+=ps*v1+(1-ps)*v0; }
+  out.push({p:probNormal(L,rvH), vol:Math.sqrt(rvH/H/DT), varH:rvH, d:{k:"n",v:rvH}, note:`now ${cur?"stress":"calm"}, π(stress)=${fmt(pi1,2)}`});
+  // 6 Bootstrap
+  const dm=r.map(x=>x-m); let cb=0; const B=(opt&&opt.bt)?600:2000, Hb=Math.max(1,Math.min(Math.round(H),240)), sc=Math.sqrt(H/Hb), drift=-0.5*H*s2, smp=new Float64Array(B), rb=lcg(n*31+Math.round(H*7)+(opt&&opt.seed||0));
+  if(FC.smp) smp.set(FC.smp); else { for(let i=0;i<B;i++){ let x=0; for(let j=0;j<Hb;j++) x+=dm[Math.floor(rb()*n)]; smp[i]=x*sc+drift; } FC.smp=smp; }
+  for(let i=0;i<B;i++) if(smp[i]>L) cb++;
+  out.push({p:cb/B, vol:s/Math.sqrt(DT), varH:H*s2, d:{k:"smp",xs:smp}});
+  // 7 HAR-ridge (realised-variance regression, Corsi 2009)
+  const hr=FC.hr||(FC.hr=harVar(r,H)), hv=H*hr.v;
+  out.push({p:probNormal(L,hv), vol:Math.sqrt(hr.v/DT), varH:hv, d:{k:"n",v:hv}, inactive:!hr.ok, note:hr.ok?`β ${hr.beta.map(b=>fmt(b,2)).join(" / ")} (5/30/120) · R² ${fmt(hr.r2,2)}`:"too little data"});
+  // 8 Heston stochastic volatility: method of moments on block realised variance, density via characteristic function
+  if(!("hp" in FCR)) FCR.hp=hestonFit(r); const hp=FCR.hp;
+  if(hp){ const ev=hestonEV(hp,H); out.push({p:hestonProb(hp,H,L), vol:Math.sqrt(ev/H/DT), varH:ev, d:{k:"cf",P:hp,H}, note:`half-life ${fmt(Math.LN2/hp.kap,0)} steps · √θ ${pct(Math.sqrt(hp.th/DT),0)} · ρ̂ ${fmt(hp.rho,2)} · Feller ${hp.feller?"✓":"✗"}`}); }
+  else out.push({p:probNormal(L,H*s2), vol:s/Math.sqrt(DT), varH:H*s2, d:{k:"n",v:H*s2}, inactive:true, note:"too little data"});
+  // 9 Fokker–Planck with liquidity potential (nested: κ=0 ⇔ random walk)
+  const kap=(opt&&isFinite(opt.kappa))?opt.kappa:(isFinite(G.llKappa)?G.llKappa:0), FPMAX=120;
+  if(H<=FPMAX){ const ks=(opt&&opt.kappas)||[kap], fp=FC.fp||(FC.fp=fpSolve(r,ctx&&ctx.vol,ew,H,ks)), ix=Math.max(0,ks.indexOf(kap)), mm0=fp.out[ix];
+    let e1=0,e2=0; for(let i=0;i<fp.xs.length;i++){ e1+=mm0[i]*fp.xs[i]; e2+=mm0[i]*fp.xs[i]*fp.xs[i]; }
+    const pk=fp.out.map(mm=>fpProb(fp.xs,fp.dx,mm,L)), vfp=Math.max(e2-e1*e1,1e-30);
+    out.push({p:pk[ix], pk, vol:Math.sqrt(vfp/H/DT), varH:vfp, d:{k:"grid",xs:fp.xs,dx:fp.dx,m:mm0}, note:`κ̂ = ${fmt(kap,2)} ${kap>0?"(liquidity attracts)":kap<0?"(liquidity repels = barrier)":"(= random walk)"} · ${fp.useV?"volume":"time"} profile`}); }
+  else out.push({p:probNormal(L,H*ew), vol:Math.sqrt(ew/DT), varH:H*ew, d:{k:"n",v:H*ew}, note:`H > ${FPMAX} steps: potential switched off (κ = 0)`});
+  // 10 fractional Gaussian noise: Ĥ by DFA, exact Gaussian conditioning on the last block of equal length
+  const ht=FCR.ht||(FCR.ht=hurstTest(r,(opt&&opt.bt)?8:24)), Hi=Math.max(1,Math.round(H)), rhoB=Math.pow(2,2*ht.Hc-1)-1, VB=s2*Math.pow(H,2*ht.Hc);
+  let Pb=0, rh=0; if(Hi<=n/2){ for(let j=n-Hi;j<n;j++) Pb+=r[j]-m; rh=rhoB; }
+  const vcB=VB*(1-rh*rh), mcB=rh*Pb-0.5*vcB;
+  out.push({p:1-Phi((L-mcB)/Math.sqrt(vcB)), vol:Math.sqrt(VB/H/DT), varH:vcB, d:{k:"n",m:mcB,v:vcB}, note:`Ĥ ${fmt(ht.H,2)} → bias-corr. ${fmt(ht.Hc,2)} (z ${fmt(ht.z,1)} vs H=½) · block ρ ${fmt(rh,3)}`});
+  // 11 Hawkes–Clark: self-exciting trade arrivals → expected number of trades → variance (subordination)
+  const NN=ctx&&ctx.ntr, okN=NN&&NN.length===n&&NN.every(x=>isFinite(x)&&x>=0)&&mean(NN)>0;
+  if(okN){ const hk=FCR.hk||(FCR.hk=hawkesFit(NN)), cpt=r.reduce((a,x)=>a+x*x,0)/NN.reduce((a,x)=>a+x,0), EN=hawkesExpect(hk,Hi)*H/Hi, vhk=cpt*EN;
+    out.push({p:probNormal(L,vhk), vol:Math.sqrt(vhk/H/DT), varH:vhk, d:{k:"n",v:vhk}, note:`branching n̂ ${fmt(hk.br,2)} · decay β̂ ${fmt(hk.beta,2)}/step · E[N] ${fmt(EN,0)} trades`}); }
+  else out.push({p:probNormal(L,H*s2), vol:s/Math.sqrt(DT), varH:H*s2, d:{k:"n",v:H*s2}, inactive:true, note:"inactive: needs trade counts (Binance or Kraken live feed)"});
+  // drift test, bounds, moments
+  const se=s/Math.sqrt(n), zt=m/se, pval=2*(1-Phi(Math.abs(zt)));
+  const eps=L, vH=H*s2;
+  const cheb= eps>0? Math.min(1,vH/(eps*eps)) : NaN;
+  const cant= eps>0? vH/(vH+eps*eps) : NaN;
+  let m4=0; for(const x of r) m4+=Math.pow(x-m,4); const kurt=m4/n/(s2*s2)-3;
+  return {models:out, zt, pval, cheb, cant, kurt, s, m};
+}
+function ensemble(models,weights){
+  let ws=0,p=0; models.forEach((o,i)=>{ const w=o.inactive?0:weights[i]; ws+=w; p+=w*o.p; }); return ws>0?p/ws:0.5;
+}
+
+
+// ================= walk-forward backtest =================
+function liveCtx(nr){ const L=G.rets.length, a=Math.max(0,L-nr); if(G.mode!=="live"||!G.vol) return null; return {vol:G.vol.slice(a+1,L+1), ntr:G.ntr.slice(a+1,L+1)}; }
+const KAPS=[-1.5,-0.75,0,0.75,1.5];
+async function runBacktest(){
+  const gen=(G.btGen=(G.btGen||0)+1), live=G.mode==="live", r=G.rets.slice(), n=r.length, Hb=live?10:12, WTR=live?WINL:WIN;
+  const aux=live&&G.vol?{vol:G.vol.slice(1,n+1),ntr:G.ntr.slice(1,n+1)}:null;
+  if(n<WTR+Hb*15){ G.bt={status:"short",n}; renderBT(); return; }
+  const pts=[]; for(let t=WTR;t+Hb<=n;t+=Hb) pts.push(t);
+  const M=MODELS.length, Z=[-1,-0.4,0.4,1], ll=MODELS.map(()=>[]), br=MODELS.map(()=>[]), icP=MODELS.map(()=>[]), icO=[], llK=KAPS.map(()=>[]), inact=new Array(M).fill(0), P=[];
+  G.bt={status:"running",done:0,total:pts.length,Hb}; renderBT();
+  const t0=performance.now();
+  for(let q=0;q<pts.length;q++){
+    if(gen!==G.btGen) return;
+    const t=pts[q], tr=r.slice(t-WTR,t), ctx=aux?{vol:aux.vol.slice(t-WTR,t),ntr:aux.ntr.slice(t-WTR,t)}:null;
+    let X=0; for(let j=t;j<t+Hb;j++) X+=r[j];
+    const sd=Math.sqrt(varU(tr)*Hb), lls=new Array(M).fill(0), brs=new Array(M).fill(0), llk=KAPS.map(()=>0), ps=[];
+    for(const z of Z){ const L=z*sd, o=X>L?1:0, pr=predictAll(tr,1,Math.exp(L),Hb,ctx,{bt:true,kappas:KAPS,kappa:0,seed:q}), row=[];
+      pr.models.forEach((mo,i)=>{ const p=clamp(mo.p,0.01,0.99); lls[i]-=(o*Math.log(p)+(1-o)*Math.log(1-p))/Z.length; brs[i]+=(p-o)**2/Z.length; icP[i].push(mo.p-0.5); if(mo.inactive) inact[i]++; row.push(p); });
+      icO.push(o-0.5); ps.push({row,o});
+      const fpm=pr.models[8]; if(fpm.pk) fpm.pk.forEach((p,k)=>{ p=clamp(p,0.01,0.99); llk[k]-=(o*Math.log(p)+(1-o)*Math.log(1-p))/Z.length; }); }
+    lls.forEach((v,i)=>ll[i].push(v)); brs.forEach((v,i)=>br[i].push(v)); llk.forEach((v,k)=>llK[k].push(v)); P.push(ps);
+    if(q%5===4){ G.bt.done=q+1; renderBT(); await new Promise(res=>setTimeout(res,0)); }
+  }
+  // κ for the Fokker–Planck model: in-sample choice over a 5-point grid, 1 nat penalty for κ≠0 (AIC-style)
+  const tk=KAPS.map((k,j)=>llK[j].reduce((a,b)=>a+b,0)+(k!==0?1:0)); let kb=KAPS.indexOf(0); tk.forEach((v,j)=>{ if(v<tk[kb]) kb=j; });
+  G.llKappa=KAPS[kb]; ll[8]=llK[kb].map(v=>v+(KAPS[kb]!==0?1/pts.length:0));
+  const N=pts.length, sum=a=>a.reduce((x,y)=>x+y,0);
+  const corr=(a,b)=>{ const ma=mean(a), mb=mean(b); let c=0,va=0,vb=0; for(let i=0;i<a.length;i++){ c+=(a[i]-ma)*(b[i]-mb); va+=(a[i]-ma)**2; vb+=(b[i]-mb)**2; } return va>0&&vb>0?c/Math.sqrt(va*vb):0; };
+  const tstat=d=>{ const m=mean(d), sd=Math.sqrt(varU(d)); return sd>0?m/(sd/Math.sqrt(d.length)):0; };
+  const offAt=inact.map(c=>c>N*Z.length/2);
+  // ensemble scored walk-forward too: its weights at point q use only points < q
+  const cum=new Array(M).fill(0), ensLL=[], ensBr=[];
+  for(let q=0;q<N;q++){ const act=cum.map((c,i)=>offAt[i]?Infinity:c), mn=Math.min(...act), w=act.map(c=>isFinite(c)?Math.exp(-(c-mn)):0), ws=sum(w);
+    let l=0,b=0; for(const {row,o} of P[q]){ const p=clamp(row.reduce((a,pp,i)=>a+w[i]*pp,0)/ws,0.01,0.99); l-=(o*Math.log(p)+(1-o)*Math.log(1-p))/Z.length; b+=(p-o)**2/Z.length; }
+    ensLL.push(l); ensBr.push(b); for(let i=0;i<M;i++) cum[i]+=ll[i][q]; }
+  G.bt={status:"done",t:Date.now(),N,Hb,secs:(performance.now()-t0)/1000,
+    score:ll.map(sum), inactive:offAt, brier:br.map(mean), ll:ll.map(mean),
+    ic:icP.map(a=>corr(a,icO)), dm:ll.map(a=>tstat(a.map((v,q)=>v-ll[0][q]))),
+    ens:{brier:mean(ensBr),ll:mean(ensLL),dm:tstat(ensLL.map((v,q)=>v-ll[0][q]))}, kappa:G.llKappa, kGrid:tk};
+  renderBT(); if(G.round&&!G.round.locked) renderMeter(G.round.pred,G.round);
+}
+function renderBT(){ const box=$("btBox"); if(!box) return; const B=G.bt;
+  if(!B){ box.innerHTML=`<p class="small">Runs automatically once price history is loaded.</p>`; return; }
+  if(B.status==="short"){ box.innerHTML=`<p class="small">Not enough history for an honest backtest (${B.n} returns).</p>`; return; }
+  if(B.status==="running"){ box.innerHTML=`<p class="small">Replaying history: test window ${B.done} / ${B.total} (every model refitted on past data only)…</p>`; return; }
+  const w=weights(), ws=w.reduce((a,b)=>a+b,0)||1, best=Math.min(...B.ll.filter((x,i)=>!B.inactive[i]));
+  const tIC=ic=>ic*Math.sqrt(B.N-2)/Math.sqrt(Math.max(1e-9,1-ic*ic));
+  const verdict=t=>t<-2?`<b class="up">beats σ̂ (t ${fmt(t,1)})</b>`:t>2?`<span class="down">worse (t ${fmt(t,1)})</span>`:`<span class="muted">no edge (t ${fmt(t,1)})</span>`;
+  box.innerHTML=`<div class="scroll"><table><thead><tr><th>Model</th><th class="n">Brier</th><th class="n">Log loss</th><th class="n">IC</th><th class="n">t(IC)</th><th>vs Sample σ (Diebold–Mariano)</th><th class="n">Weight</th></tr></thead><tbody>`+
+    MODELS.map((nm,i)=>`<tr${B.inactive[i]?' class="muted"':''}><td>${B.ll[i]===best?"★ ":""}${nm}</td><td class="n">${fmt(B.brier[i],4)}</td><td class="n">${fmt(B.ll[i],4)}</td><td class="n">${fmt(B.ic[i],3)}</td><td class="n">${fmt(tIC(B.ic[i]),1)}</td><td>${B.inactive[i]?"inactive":i===0?"baseline":verdict(B.dm[i])}</td><td class="n">${pct(w[i]/ws,0)}</td></tr>`).join("")+
+    `<tr><td><b>Ensemble (walk-forward weights)</b></td><td class="n">${fmt(B.ens.brier,4)}</td><td class="n">${fmt(B.ens.ll,4)}</td><td class="n">—</td><td class="n">—</td><td>${verdict(B.ens.dm)}</td><td class="n">—</td></tr>`+
+    `<tr class="muted"><td>Always 50%</td><td class="n">0.2500</td><td class="n">0.6931</td><td class="n">0</td><td class="n">—</td><td>reference</td><td class="n">—</td></tr></tbody></table></div>`+
+    `<p class="small">${B.N} non-overlapping test windows of ${B.Hb} steps, 4 strikes each (z = ±0.4, ±1 σ̂): averaging Brier over thresholds approximates the CRPS of the whole forecast distribution. Fokker–Planck κ̂ = <b>${fmt(B.kappa,2)}</b> ${B.kappa===0?"→ the data does not support a liquidity potential (random walk wins)":B.kappa>0?"→ price drawn toward high-volume levels":"→ high-volume levels act as barriers"}. t(IC) treats the ${B.N} windows as independent. Computed in ${fmt(B.secs,1)} s.</p>`;
+}
+function renderSkill(){ const box=$("skillBox"); if(!box) return; const R=ST.rec||[], n=R.length;
+  if(n<5){ box.innerHTML=`<p class="small">Needs at least 5 resolved rounds (you have ${n}).</p>`; return; }
+  const d1=R.map(([y,e,o])=>0.25-(y-o)**2), d2=R.map(([y,e,o])=>(e-o)**2-(y-o)**2);
+  const tt=d=>{ const m=mean(d), sd=Math.sqrt(varU(d)); return {m,sd,t:sd>0?m/(sd/Math.sqrt(d.length)):0,need:m>0&&sd>0?Math.ceil((2*sd/m)**2):Infinity}; };
+  const a=tt(d1), b=tt(d2), ys=R.map(x=>x[0]-0.5), os=R.map(x=>x[2]-0.5), my=mean(ys), mo=mean(os);
+  let c=0,vy=0,vo=0; for(let i=0;i<n;i++){ c+=(ys[i]-my)*(os[i]-mo); vy+=(ys[i]-my)**2; vo+=(os[i]-mo)**2; } const ic=vy>0&&vo>0?c/Math.sqrt(vy*vo):0;
+  const line=(lab,x)=>`<div class="mrow" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 70px"><div class="nm">${lab}<small>mean ${fmt(x.m,4)} · sd ${fmt(x.sd,3)}${isFinite(x.need)&&x.t<2?` · ≈${x.need} rounds needed for t = 2`:""}</small></div><div>${x.t>=2?'<b class="up">significant</b>':x.t<=-2?'<b class="down">significantly worse</b>':'<span class="muted">not significant yet</span>'}</div><div class="v">t ${fmt(x.t,2)}</div></div>`;
+  box.innerHTML=line("You vs coin flip (0.25 − Brier)",a)+line("You vs ensemble (Brier difference)",b)+`<p class="small">IC = corr(p − ½, o − ½) = <b class="mono">${fmt(ic,3)}</b> over ${n} rounds. Fundamental law: IR ≈ IC·√N. Beating 50% is easy because strikes sit at different distances from spot; beating the ensemble is the real test.</p>`; }
+
+// ---------- state ----------
+const G={mode:"sim",pending:[],liveP:NaN,ws:null,src:-1,statusText:"",statusCls:"",lastMsg:0,minute:0,barT:[],dirty:false,lastDraw:0,truth:null,prices:[],rets:[],t:0,phase:"idle",round:null,speed:10,acc:0,last:0,lastPred:null,cone:null};
+const DEF_STATS={rounds:0,brierYou:0,brierEns:0,brierMM:0,brierOr:0,llYou:0,llEns:0,pnl:0,balance:10000,hits:0,calib:Array.from({length:10},()=>[0,0]),cumLL:MODELS.map(()=>0),history:[],orN:0,rec:[]};
+let STKEY="stoch-arena-v1";
+function load(key){ try{ const s=JSON.parse(localStorage.getItem(key)); if(s&&s.calib&&s.cumLL){ while(s.cumLL.length<MODELS.length) s.cumLL.push(0); s.cumLL=s.cumLL.slice(0,MODELS.length); if(s.orN===undefined) s.orN=s.rounds; if(!Array.isArray(s.rec)) s.rec=[]; return s; } }catch(e){} return JSON.parse(JSON.stringify(DEF_STATS)); }
+function save(){ try{ localStorage.setItem(STKEY,JSON.stringify(ST)); }catch(e){} }
+let ST=load(STKEY);
+function weights(){ // exponential weights = Bayesian model averaging on (backtest log score + ½·live log loss)
+  const bt=G.bt&&G.bt.score&&G.bt.score.length===MODELS.length?G.bt:null;
+  const tot=MODELS.map((_,i)=>(bt?bt.score[i]:0)+0.5*(ST.cumLL[i]||0)), off=MODELS.map((_,i)=>!!(bt&&bt.inactive[i]));
+  const act=tot.filter((x,i)=>!off[i]), mn=act.length?Math.min(...act):0;
+  return tot.map((x,i)=>off[i]?0:Math.exp(-(x-mn))); }
+
+function newMarket(){
+  if($("diff").value==="live"){ enterLive(); return; }
+  if(G.mode==="live") leaveLive();
+  G.truth=newTruth($("diff").value); G.prices=[S0]; G.rets=[]; G.t=0; G.round=null; G.cone=null;
+  G.bt=null; G.llKappa=0; for(let i=0;i<1500;i++) pushTick();
+  setPhase("idle"); $("question").innerHTML=`New market loaded. Press <b>Start round</b>.`; $("betUI").classList.add("hidden"); $("resultBox").innerHTML="";
+  G.lastPred=null; renderMeter(null); renderEasy(); drawAll(); setTimeout(runBacktest,50);
+}
+function pushTick(){
+  const r=stepTruth(G.truth,G.truth.st); const S=G.prices[G.prices.length-1]*Math.exp(r);
+  G.prices.push(S); G.rets.push(r); G.t++;
+  if(G.prices.length>2400){ G.prices.splice(0,400); G.rets.splice(0,400); if(G.round){G.round.i0-=400;} if(G.cone){G.cone.i0-=400;} }
+}
+function setPhase(p){ G.phase=p; const pill=$("phasePill");
+  if(G.mode==="live"){ pill.textContent=G.statusText||"LIVE"; pill.className="pill"+(G.statusCls==="up"?" live":""); if(G.statusCls==="down") pill.style.color="var(--down)"; else if(G.statusCls==="amber") pill.style.color="var(--amber)"; else pill.style.color=""; $("roundBtn").disabled=(p!=="live"); return; }
+  pill.style.color=""; pill.textContent= p==="running"?"live — round running": p==="free"?"live":p==="betting"?"frozen — your move":p==="resolved"?"round over":"paused"; pill.classList.toggle("live",p==="running"||p==="free");
+  $("roundBtn").disabled=(p==="betting"||p==="running"); $("freeBtn").textContent=p==="free"?"Pause":"Watch market"; $("freeBtn").disabled=(p==="betting"||p==="running"); }
+
+function renderEasy(){ $("easyParams").textContent= $("diff").value==="easy"? "Easy mode truth: "+truthLabel(G.truth,true) : "Truth is hidden. It is revealed after each round."; }
+
+// ---------- round ----------
+function startRound(){
+  const S=G.prices[G.prices.length-1], r=G.rets.slice(-WIN);
+  const H=pick([12,24,24,48]);
+  const sd=Math.sqrt(varU(r)*H); const z=U(-1.3,1.3);
+  const K=Math.round(S*Math.exp(z*sd)/50)*50;
+  // market maker: EWMA with noise
+  let ew=varU(r.slice(0,20)); for(const x of r) ew=0.94*ew+0.06*x*x;
+  const mmVar=ew*H*Math.exp(randn()*0.3);
+  const pMM=clamp(probNormal(Math.log(K/S),mmVar),0.02,0.98);
+  const spread=0.03;
+  const ask=Math.min(0.99,pMM+spread), bid=Math.max(0.01,pMM-spread);
+  const pred=predictAll(r,S,K,H);
+  G.round={S,K,H,pMM,ask,bid,pred,trade:null,i0:G.prices.length-1,locked:false};
+  G.lastPred=pred; G.cone=null;
+  setPhase("betting");
+  const hrs=H===24?"1 day":H===48?"2 days":H+" hours";
+  $("question").innerHTML=`BTC is at <b>${usd(S)}</b>. Will it be above <b>${usd(K)}</b> in <b>${hrs}</b> (${H} ticks)? <span class="small">Needs ${pct(K/S-1,2)}.</span>`;
+  $("question").classList.remove("muted");
+  $("betUI").classList.remove("hidden"); $("resultBox").innerHTML="";
+  $("guess").value=50; $("guessv").textContent="50%"; $("qty").value=0; $("tradeSel").textContent="No trade";
+  $("mmQuote").innerHTML=`Market maker quotes: YES bid <span class="mono">${usd(100*bid,2)}</span> / ask <span class="mono">${usd(100*ask,2)}</span> → implied ≈ ${pct(pMM,1)}. NO costs <span class="mono">${usd(100*(1-bid),2)}</span>. Balance: <span class="mono">${usd(ST.balance,0)}</span>.`;
+  renderMeter(pred); updateKelly(); drawAll();
+}
+function choose(side){
+  const q=Math.max(0,Math.floor(+$("qty").value||0)); const R=G.round; if(!R) return;
+  if(q===0){ R.trade=null; $("tradeSel").textContent="Set contracts > 0"; return; }
+  const price= side==="YES"? 100*R.ask : 100*(1-R.bid), cost=q*price;
+  if(cost>ST.balance){ $("tradeSel").textContent="Not enough balance"; return; }
+  R.trade={side,q,price,cost}; $("tradeSel").innerHTML=`<b class="${side==="YES"?"up":"down"}">${side}</b> ×${q} @ ${usd(price,2)} = ${usd(cost,0)}`;
+}
+function updateKelly(){
+  const R=G.round; if(!R) return;
+  const exam=$("exam").checked && !R.locked;
+  if(exam){ $("kelly").textContent="Kelly sizing appears after you lock (exam mode) — or now, in training mode."; return; }
+  const pE=ensemble(R.pred.models,weights());
+  const cy=R.ask, cn=1-R.bid;
+  const fy=(pE-cy)/(1-cy), fn=((1-pE)-cn)/(1-cn);
+  let t=`Ensemble p = <b>${pct(pE,1)}</b>. EV per contract: YES <span class="mono">${usd(100*(pE-cy),2)}</span>, NO <span class="mono">${usd(100*((1-pE)-cn),2)}</span>. `;
+  if(fy>0) t+=`Kelly f* = (w−c)/(1−c) = <b>${pct(fy,1)}</b> of balance on YES → half-Kelly ≈ <b>${Math.floor(0.5*fy*ST.balance/(100*cy))}</b> contracts.`;
+  else if(fn>0) t+=`Kelly f* = <b>${pct(fn,1)}</b> on NO → half-Kelly ≈ <b>${Math.floor(0.5*fn*ST.balance/(100*cn))}</b> contracts.`;
+  else t+=`No edge after the spread → Kelly says <b>don't trade</b>.`;
+  $("kelly").innerHTML=t;
+}
+function lock(){
+  const R=G.round; if(!R||R.locked) return;
+  R.you=+$("guess").value/100; R.locked=true;
+  R.ens=ensemble(R.pred.models,weights());
+  R.oracle=oracleProb(G.truth,R.S,R.K,R.H);
+  if(R.trade){ ST.balance-=R.trade.cost; }
+  const vH=R.pred.models[2].varH; G.cone={i0:R.i0,S:R.S,H:R.H,sd:Math.sqrt(vH/R.H)};
+  $("betUI").classList.add("hidden");
+  $("question").innerHTML+=`<br><span class="small">Locked: you ${pct(R.you,0)} · ensemble ${pct(R.ens,1)} · market ${pct(R.pMM,1)}${R.trade?` · trade ${R.trade.side} ×${R.trade.q}`:""}</span>`;
+  renderMeter(R.pred,R); setPhase("running");
+}
+function resolve(){
+  const R=G.round, ST_=G.prices[R.i0+R.H], o=ST_>R.K?1:0;
+  const br=p=>(p-o)*(p-o), ll=p=>{p=clamp(p,0.01,0.99);return -(o*Math.log(p)+(1-o)*Math.log(1-p));};
+  R.models=R.pred.models.map(m=>m.p);
+  R.models.forEach((p,i)=>ST.cumLL[i]+=ll(p));
+  ST.rounds++; ST.brierYou+=br(R.you); ST.brierEns+=br(R.ens); ST.brierMM+=br(R.pMM); ST.brierOr+=br(R.oracle); ST.orN++;
+  ST.llYou+=ll(R.you); ST.llEns+=ll(R.ens);
+  const bin=Math.min(9,Math.floor(R.you*10)); ST.calib[bin][0]++; ST.calib[bin][1]+=o;
+  let pl=0; if(R.trade){ const win=(R.trade.side==="YES"&&o)||(R.trade.side==="NO"&&!o); const payout=win?100*R.trade.q:0; pl=payout-R.trade.cost; ST.balance+=payout; ST.pnl+=pl; }
+  if((R.you>0.5&&o)||(R.you<0.5&&!o)) ST.hits++;
+  ST.history.unshift({n:ST.rounds,truth:G.truth.model,you:R.you,ens:R.ens,or:R.oracle,o,pl,traded:!!R.trade});
+  ST.history=ST.history.slice(0,30); ST.rec=(ST.rec||[]).concat([[R.you,R.ens,o]]).slice(-2000); save();
+  const best=[["You",br(R.you)],["Ensemble",br(R.ens)],["Market",br(R.pMM)],["Oracle",br(R.oracle)]].sort((a,b)=>a[1]-b[1])[0][0];
+  $("resultBox").innerHTML=`<div class="result">
+    <div><b class="${o?"up":"down"}">${o?"YES — above strike":"NO — below strike"}</b>: final ${usd(ST_)} vs K ${usd(R.K)}</div>
+    <div class="small" style="margin-top:6px">Truth: <b class="violet">${truthLabel(G.truth,true)}</b></div>
+    <div class="scroll"><table style="margin-top:8px"><thead><tr><th></th><th class="n">p</th><th class="n">Brier</th></tr></thead><tbody>
+      <tr><td>You</td><td class="n">${pct(R.you,0)}</td><td class="n">${fmt(br(R.you),3)}</td></tr>
+      <tr><td>Ensemble</td><td class="n">${pct(R.ens,1)}</td><td class="n">${fmt(br(R.ens),3)}</td></tr>
+      <tr><td>Market maker</td><td class="n">${pct(R.pMM,1)}</td><td class="n">${fmt(br(R.pMM),3)}</td></tr>
+      <tr><td>Oracle (true p)</td><td class="n">${pct(R.oracle,1)}</td><td class="n">${fmt(br(R.oracle),3)}</td></tr>
+    </tbody></table></div>
+    <div class="small">Best this round: <b>${best}</b>. ${R.trade?`Trade P/L: <b class="${pl>=0?"up":"down"}">${pl>=0?"+":""}${usd(pl,0)}</b>.`:""} ${Math.abs(R.you-R.oracle)<0.05?"You were within 5 points of the true probability — that's the real skill.":`You were ${fmt(100*Math.abs(R.you-R.oracle),0)} points from the true probability.`}</div>
+    <div class="small" style="margin-top:4px">One round proves nothing: a 30% event happens 30% of the time. Judge yourself on average Brier over 20+ rounds.</div>
+  </div>`;
+  setPhase("resolved"); renderStats(); renderHistory();
+  if($("auto").checked) setTimeout(()=>{ if(G.phase==="resolved") startRound(); },2200);
+}
+
+// ---------- render: meter ----------
+function gaugeSVG(p,you,mm,orc){
+  const W=300,H=170,cx=150,cy=150,R=120;
+  const ang=q=>Math.PI*(1-q), pt=(q,r)=>[cx+r*Math.cos(ang(q)),cy-r*Math.sin(ang(q))];
+  const arc=(a,b,col,w)=>{const [x1,y1]=pt(a,R),[x2,y2]=pt(b,R);return `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;};
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ensemble probability gauge">`+arc(0.001,0.999,"var(--panel2)",18)+arc(0.001,Math.max(0.002,p),"var(--cyan)",18);
+  const mark=(q,col,lab)=>{ if(!isFinite(q)) return ""; const [x1,y1]=pt(q,R-16),[x2,y2]=pt(q,R+14),[xt,yt]=pt(q,R+28); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="3"/><text x="${xt}" y="${yt}" text-anchor="middle" font-size="11" fill="${col}" font-family="var(--sans)">${lab}</text>`; };
+  s+=mark(mm,"var(--amber)","MM")+mark(you,"var(--up)","you")+mark(orc,"var(--violet)","true");
+  s+=`<text x="${cx}" y="${cy-18}" text-anchor="middle" font-size="40" font-weight="600" fill="var(--ink)" font-family="var(--mono)">${pct(p,1)}</text><text x="${cx}" y="${cy+2}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--sans)">ensemble P(S_T &gt; K)</text></svg>`;
+  return s;
+}
+function renderMeter(pred,R){
+  const exam=$("exam").checked && G.phase==="betting" && !(R&&R.locked);
+  $("veil").classList.toggle("hidden",!exam);
+  if(!pred){ $("gauge").innerHTML=gaugeSVG(0.5); $("meter").innerHTML=`<p class="small">Start a round to see the models.</p>`; $("extra").innerHTML=""; return; }
+  const w=weights().map((x,i)=>pred.models[i].inactive?0:x), ws=w.reduce((a,b)=>a+b,0)||1, pE=ensemble(pred.models,w);
+  $("gauge").innerHTML=gaugeSVG(pE, R&&R.locked?R.you:NaN, G.round?G.round.pMM:NaN, R&&R.resolvedShow?R.oracle:NaN);
+  $("meter").innerHTML=pred.models.map((m,i)=>`<div class="mrow"><div class="nm">${MODELS[i]}<small>${REFS[i]} · w ${pct(w[i]/ws,0)}${m.note?" · "+m.note:""}</small></div><div><div class="track"><div class="fill" style="width:${(100*m.p).toFixed(1)}%"></div></div><div class="small mono" style="margin-top:2px">σ ${pct(m.vol,0)}</div></div><div class="v">${pct(m.p,1)}</div></div>`).join("");
+  $("extra").innerHTML=`Drift z-test: z = ${fmt(pred.zt,2)}, p = ${fmt(pred.pval,3)} → ${pred.pval<0.05?"<b class='amber'>drift significant</b> (models still assume none: past drift rarely persists)":"no significant drift"}.<br>`+
+    `Bounds on P(S_T &gt; K): Chebyshev ≤ ${isFinite(pred.cheb)?pct(pred.cheb,1):"—"}, Cantelli ≤ ${isFinite(pred.cant)?pct(pred.cant,1):"—"}${!isFinite(pred.cheb)?" (strike below spot: bound only for the other side)":""}.<br>`+
+    `Excess kurtosis ${fmt(pred.kurt,2)} ${pred.kurt>1?"→ fat tails: trust Jump/Bootstrap more":"→ close to normal"}.`;
+}
+function renderStats(){ renderSkill();
+  const n=Math.max(ST.rounds,1), skill=1-(ST.brierYou/n)/0.25;
+  $("stats").innerHTML=[
+    ["Rounds",ST.rounds],["Your Brier",ST.rounds?fmt(ST.brierYou/n,3):"—"],["Ensemble",ST.rounds?fmt(ST.brierEns/n,3):"—"],
+    ["Market maker",ST.rounds?fmt(ST.brierMM/n,3):"—"],["Oracle",ST.orN?fmt(ST.brierOr/ST.orN,3):"—"],["Skill vs 50/50",ST.rounds?pct(skill,0):"—"],
+    ["Log loss",ST.rounds?fmt(ST.llYou/n,3):"—"],["Direction hits",ST.rounds?pct(ST.hits/n,0):"—"],["Balance",usd(ST.balance,0)],["Trading P/L",`<span class="${ST.pnl>=0?"up":"down"}">${ST.pnl>=0?"+":""}${usd(ST.pnl,0)}</span>`]
+  ].map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  // calibration
+  const W=300,H=200,p=28; let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calibration plot"><rect x="${p}" y="8" width="${W-p-8}" height="${H-p-8}" fill="var(--panel2)" rx="6"/>`;
+  const X=v=>p+v*(W-p-8), Y=v=>8+(1-v)*(H-p-8);
+  s+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--muted)" stroke-dasharray="4 4"/>`;
+  ST.calib.forEach((c,i)=>{ if(!c[0]) return; const xm=(i+0.5)/10, y=c[1]/c[0], r=Math.min(12,3+Math.sqrt(c[0])*2); s+=`<circle cx="${X(xm)}" cy="${Y(y)}" r="${r}" fill="var(--cyan)" opacity=".85"/>`; });
+  [0,0.5,1].forEach(v=>{ s+=`<text x="${X(v)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${v*100}%</text><text x="${p-4}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${v*100}%</text>`; });
+  $("calib").innerHTML=s+`</svg>`;
+}
+function renderHistory(){
+  $("histTbl").innerHTML=ST.history.map(h=>`<tr><td>${h.n}</td><td>${h.truth}</td><td class="n">${pct(h.you,0)}</td><td class="n">${pct(h.ens,0)}</td><td class="n">${h.or==null||!isFinite(h.or)?"—":pct(h.or,0)}</td><td class="n ${h.o?"up":"down"}">${h.o?"YES":"NO"}</td><td class="n ${h.pl>0?"up":h.pl<0?"down":""}">${h.traded?(h.pl>=0?"+":"")+usd(h.pl,0):"—"}</td></tr>`).join("") || `<tr><td colspan="7" class="small">No rounds yet.</td></tr>`;
+}
+
+// ---------- canvas ----------
+let CV={};
+function readColors(){ const cs=getComputedStyle(document.documentElement); ["ink","muted","line","cyan","amber","up","down","violet","panel2","bg"].forEach(k=>CV[k]=cs.getPropertyValue("--"+k).trim()); }
+function prep(canvas){ const ctx=canvas.getContext&&canvas.getContext("2d"); if(!ctx) return null; const r=canvas.getBoundingClientRect(), d=window.devicePixelRatio||1; if(canvas.width!==Math.round(r.width*d)||canvas.height!==Math.round(r.height*d)){canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);} ctx.setTransform(d,0,0,d,0,0); return {ctx,w:r.width,h:r.height}; }
+function drawChart(){
+  const c=prep($("chart")); if(!c) return; const {ctx,w,h}=c; ctx.clearRect(0,0,w,h);
+  const R=G.round, N=Math.min(220,G.prices.length); const start=G.prices.length-N;
+  const futureSlots = (R && (G.phase==="betting"||G.phase==="running"||G.phase==="resolved"||G.phase==="live")) ? Math.max(0,R.i0+R.H-(G.prices.length-1)) : 0;
+  const total=N+futureSlots+4, padR=64, padL=8, padT=10, padB=22;
+  const seg=G.prices.slice(start); let lo=Math.min(...seg), hi=Math.max(...seg);
+  if(R){ lo=Math.min(lo,R.K); hi=Math.max(hi,R.K); }
+  if(G.cone){ const k=G.cone.H; lo=Math.min(lo,G.cone.S*Math.exp(-2*G.cone.sd*Math.sqrt(k))); hi=Math.max(hi,G.cone.S*Math.exp(2*G.cone.sd*Math.sqrt(k))); }
+  const pad=(hi-lo)*0.08||1; lo-=pad; hi+=pad;
+  const X=i=>padL+(i-start)/total*(w-padL-padR), Y=v=>padT+(1-(v-lo)/(hi-lo))*(h-padT-padB);
+  ctx.font="11px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.strokeStyle=CV.line; ctx.fillStyle=CV.muted; ctx.lineWidth=1;
+  for(let k=0;k<=4;k++){ const v=lo+(hi-lo)*k/4, y=Y(v); ctx.globalAlpha=.5; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke(); ctx.globalAlpha=1; ctx.fillText(fmt(v,0),w-padR+6,y+4); }
+  // cone
+  if(G.cone){ const C=G.cone; for(const [m,a] of [[2,.12],[1,.2]]){ ctx.beginPath(); for(let k=0;k<=C.H;k++){ ctx.lineTo(X(C.i0+k),Y(C.S*Math.exp(m*C.sd*Math.sqrt(k)))); } for(let k=C.H;k>=0;k--){ ctx.lineTo(X(C.i0+k),Y(C.S*Math.exp(-m*C.sd*Math.sqrt(k)))); } ctx.closePath(); ctx.fillStyle=CV.violet; ctx.globalAlpha=a; ctx.fill(); ctx.globalAlpha=1; } }
+  // strike & horizon
+  if(R){ ctx.setLineDash([6,4]); ctx.strokeStyle=CV.amber; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(padL,Y(R.K)); ctx.lineTo(w-padR,Y(R.K)); ctx.stroke();
+    ctx.strokeStyle=CV.muted; ctx.beginPath(); ctx.moveTo(X(R.i0),padT); ctx.lineTo(X(R.i0),h-padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(R.i0+R.H),padT); ctx.lineTo(X(R.i0+R.H),h-padB); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=CV.amber; ctx.fillText("K "+fmt(R.K,0),padL+4,Y(R.K)-5); ctx.fillStyle=CV.muted; ctx.fillText("expiry",X(R.i0+R.H)+4,h-padB+14); }
+  // price
+  const lastP=G.prices[G.prices.length-1], first=seg[0];
+  ctx.strokeStyle= lastP>=first?CV.up:CV.down; ctx.lineWidth=2; ctx.beginPath(); seg.forEach((v,j)=>{ const x=X(start+j),y=Y(v); j?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+  const lx=X(G.prices.length-1), ly=Y(lastP); ctx.fillStyle=ctx.strokeStyle; ctx.beginPath(); ctx.arc(lx,ly,4,0,7); ctx.fill();
+  ctx.fillRect(w-padR+2,ly-9,padR-4,18); ctx.fillStyle=CV.bg; ctx.fillText(fmt(lastP,0),w-padR+6,ly+4);
+}
+function drawHist(){
+  const c=prep($("hist")); if(!c) return; const {ctx,w,h}=c; ctx.clearRect(0,0,w,h);
+  const r=G.rets.slice(-WIN); if(r.length<10) return; const m=mean(r), s=Math.sqrt(varU(r));
+  const z=r.map(x=>(x-m)/s), bins=30, lo=-5, hi=5, cnt=new Array(bins).fill(0);
+  z.forEach(v=>{ const b=Math.floor((clamp(v,lo,hi-1e-9)-lo)/(hi-lo)*bins); cnt[b]++; });
+  const bw=(hi-lo)/bins, dens=cnt.map(c=>c/(r.length*bw)), ymax=Math.max(0.45,...dens)*1.1;
+  const X=v=>8+(v-lo)/(hi-lo)*(w-16), Y=v=>h-18-(v/ymax)*(h-28);
+  ctx.fillStyle=CV.cyan; ctx.globalAlpha=.55; dens.forEach((d,i)=>{ const x0=X(lo+i*bw), x1=X(lo+(i+1)*bw); ctx.fillRect(x0+1,Y(d),x1-x0-2,Y(0)-Y(d)); }); ctx.globalAlpha=1;
+  ctx.strokeStyle=CV.amber; ctx.lineWidth=2; ctx.beginPath(); for(let v=lo;v<=hi;v+=0.05){ const x=X(v),y=Y(phi(v)); v===lo?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.stroke();
+  ctx.fillStyle=CV.muted; ctx.font="11px sans-serif"; [-4,-2,0,2,4].forEach(v=>ctx.fillText(v+"σ",X(v)-8,h-4));
+  let m4=0; r.forEach(x=>m4+=Math.pow(x-m,4)); const k=m4/r.length/Math.pow(s,4)-3; const tail=z.filter(v=>Math.abs(v)>3).length;
+  $("histNote").innerHTML=`Last ${r.length} ${G.mode==="live"?"1-minute":"hourly"} log returns, standardised. Orange = N(0,1). Excess kurtosis <b class="mono">${fmt(k,2)}</b>; beyond 3σ: <b class="mono">${tail}</b> (normal expects ${fmt(r.length*0.0027,1)}).`;
+}
+function drawTicker(){
+  if(!G.prices.length) return; const live=G.mode==="live", back=live?61:25;
+  const p=live&&isFinite(G.liveP)?G.liveP:G.prices[G.prices.length-1], p24=G.prices[Math.max(0,G.prices.length-back)], ch=p/p24-1;
+  $("px").textContent=usd(p,live?1:0); $("chg").textContent=(ch>=0?"+":"")+pct(ch,2)+(live?" 1h":" 24h"); $("chg").className="chg "+(ch>=0?"up":"down");
+  if(live){ $("clock").textContent= G.phase==="betting"&&G.round? `Lock within ${Math.max(0,Math.ceil((G.round.deadline-Date.now())/1000))}s` : (G.pending.length? `${G.pending.length} open round${G.pending.length>1?"s":""}` : ""); }
+  else if(G.round&&G.phase==="running"){ const left=G.round.i0+G.round.H-(G.prices.length-1); $("clock").textContent=`${left} ticks to expiry`; } else $("clock").textContent="";
+}
+function drawAll(){ drawChart(); drawHist(); drawTicker(); }
+
+// ---------- loop ----------
+function loop(ts){
+  if(!G.last) G.last=ts; const dt=(ts-G.last)/1000; G.last=ts;
+  if(G.mode==="live"){ if(G.dirty&&ts-G.lastDraw>250){ drawAll(); G.dirty=false; G.lastDraw=ts; } }
+  else if(G.phase==="running"||G.phase==="free"){
+    G.acc+=dt*G.speed; let k=0;
+    while(G.acc>=1&&k<60){ G.acc-=1; k++; pushTick();
+      if(G.phase==="running"&&G.prices.length-1>=G.round.i0+G.round.H){ G.round.resolvedShow=true; resolve(); renderMeter(G.round.pred,G.round); break; } }
+    if(k) drawAll();
+  } else G.acc=0;
+  requestAnimationFrame(loop);
+}
+
+
+// ================= LIVE MARKET =================
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function fetchJ(url){ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
+  try{ const r=await fetch(url,{signal:ctl.signal,cache:"no-store"}); if(!r.ok) throw new Error("HTTP "+r.status); return await r.json(); } finally{ clearTimeout(to); } }
+const binanceHist=base=>async()=>{ // 2 pages = 2000 one-minute bars (walk-forward backtest needs history)
+  const u=base+"/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1000";
+  const a=await fetchJ(u); let b=[]; try{ b=await fetchJ(u+"&endTime="+(+a[0][0]-1)); }catch(e){}
+  return [...b,...a].map(k=>({t:+k[0],c:+k[4],v:+k[5],n:+k[8]})); };
+const binanceParse=m=>m&&m.p!==undefined?{p:+m.p,t:+m.T||Date.now(),q:+m.q}:null;
+const SOURCES=[
+  {name:"Binance", hist:binanceHist("https://api.binance.com"), ws:"wss://stream.binance.com:9443/ws/btcusdt@trade", sub:null, parse:binanceParse},
+  {name:"Binance (data mirror)", hist:binanceHist("https://data-api.binance.vision"), ws:"wss://data-stream.binance.vision/ws/btcusdt@trade", sub:null, parse:binanceParse},
+  {name:"Coinbase", hist:async()=>{ const r=await fetchJ("https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60"); return r.map(k=>({t:k[0]*1000,c:+k[4],v:+k[5],n:NaN})).sort((a,b)=>a.t-b.t); },
+    ws:"wss://ws-feed.exchange.coinbase.com", sub:{type:"subscribe",product_ids:["BTC-USD"],channels:["ticker"]},
+    parse:m=>m&&m.type==="ticker"&&m.price?{p:+m.price,t:m.time?Date.parse(m.time):Date.now(),q:+m.last_size}:null},
+  {name:"Kraken", hist:async()=>{ const r=await fetchJ("https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1"); if(r.error&&r.error.length) throw new Error(r.error[0]); const key=Object.keys(r.result).find(k=>k!=="last"); return r.result[key].map(k=>({t:k[0]*1000,c:+k[4],v:+k[6],n:+k[7]})); },
+    ws:"wss://ws.kraken.com/v2", sub:{method:"subscribe",params:{channel:"ticker",symbol:["BTC/USD"]}},
+    parse:m=>m&&m.channel==="ticker"&&m.data&&m.data[0]&&m.data[0].last?{p:+m.data[0].last,t:Date.now()}:null}
+];
+let liveGen=0, reconnectDelay=2000;
+function setStatus(text,cls){ G.statusText=text; G.statusCls=cls; if(G.mode==="live") setPhase(G.phase==="betting"?"betting":(G.phase||"live")); }
+function setLiveUI(on){
+  $("freeBtn").classList.toggle("hidden",on); $("newMarket").classList.toggle("hidden",on);
+  $("speedWrap").classList.toggle("hidden",on); $("liveHWrap").classList.toggle("hidden",!on);
+  $("easyParams").textContent= on? "Live mode: real trades, aggregated into 1-minute bars. 1 step = 1 minute. Closing the tab cancels open rounds." : "";
+}
+function closeWS(){ const ws=G.ws; G.ws=null; if(ws){ try{ ws.onclose=null; ws.close(); }catch(e){} } }
+async function enterLive(){
+  const gen=++liveGen;
+  closeWS(); G.mode="live"; DT=1/525600; STKEY="stoch-arena-live-v1"; ST=load(STKEY); renderStats(); renderHistory();
+  G.round=null; G.cone=null; G.pending=[]; G.prices=[]; G.rets=[]; G.barT=[]; G.liveP=NaN; G.bt=null; G.llKappa=0; G.btGen=(G.btGen||0)+1; renderBT();
+  $("betUI").classList.add("hidden"); $("resultBox").innerHTML=""; renderPending(); renderMeter(null);
+  setLiveUI(true); G.phase="connecting"; setStatus("Connecting…","amber");
+  $("question").innerHTML="Connecting to the real market…"; $("question").classList.add("muted");
+  let lastErr="";
+  for(let i=0;i<SOURCES.length;i++){
+    if(gen!==liveGen||G.mode!=="live") return;
+    try{ await connectSource(i,gen); return; }catch(e){ lastErr=SOURCES[i].name+": "+(e&&e.message||e); }
+  }
+  if(gen!==liveGen) return;
+  G.phase="offline"; setStatus("Offline","down");
+  $("question").innerHTML=`<b class="down">Could not reach any exchange.</b> Live mode only works when this file is opened directly in your browser (download it, then double-click). Inside claude.ai the page is sandboxed and cannot go online. Also check your internet connection.<br><span class="small">Last error: ${esc(lastErr)}</span>`;
+  drawAll();
+}
+async function connectSource(i,gen){
+  const S=SOURCES[i]; setStatus("Loading history · "+S.name,"amber");
+  const h=await S.hist(); if(gen!==liveGen) return;
+  if(!h||h.length<60||!h.every(x=>isFinite(x.c)&&x.c>0)) throw new Error("not enough history");
+  G.src=i; G.prices=h.map(x=>x.c); G.barT=h.map(x=>x.t); G.vol=h.map(x=>isFinite(x.v)?x.v:NaN); G.ntr=h.map(x=>isFinite(x.n)?x.n:NaN); G.cntOK=h.every(x=>isFinite(x.n))&&i!==3; G.curCnt=0; G.curVol=0; G.rets=[];
+  for(let k=1;k<G.prices.length-1;k++) G.rets.push(Math.log(G.prices[k]/G.prices[k-1]));
+  G.minute=Math.floor(G.barT[G.barT.length-1]/60000); G.liveP=G.prices[G.prices.length-1]; G.reloading=false; G.cone=null;
+  G.pending.forEach(R=>{ R.i0=Math.max(0,G.prices.length-1-Math.round((Date.now()-R.tLock)/60000)); });
+  await openWS(i,gen); if(gen!==liveGen) return;
+  reconnectDelay=2000; G.phase="live"; runBacktest(); setStatus("LIVE · "+S.name,"up");
+  $("question").innerHTML=`Connected to <b>${esc(S.name)}</b>. ${G.rets.length} one-minute returns loaded. Press <b>Start round</b>.`; $("question").classList.remove("muted");
+  drawAll();
+}
+function openWS(i,gen){
+  return new Promise((res,rej)=>{
+    const S=SOURCES[i]; let done=false, ws;
+    try{ ws=new WebSocket(S.ws); }catch(e){ rej(e); return; }
+    G.ws=ws;
+    const to=setTimeout(()=>{ if(!done){ done=true; try{ ws.onclose=null; ws.close(); }catch(e){} rej(new Error("no live data within 10 s")); } },10000);
+    ws.onopen=()=>{ if(S.sub) ws.send(JSON.stringify(S.sub)); };
+    ws.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } const d=S.parse(m); if(!d||!isFinite(d.p)||d.p<=0) return;
+      if(gen===liveGen) onTrade(d.p,d.q); if(!done){ done=true; clearTimeout(to); res(); } };
+    ws.onerror=()=>{ if(!done){ done=true; clearTimeout(to); rej(new Error("WebSocket blocked or failed")); } };
+    ws.onclose=()=>{ if(done&&G.mode==="live"&&G.ws===ws&&gen===liveGen) scheduleReconnect(gen); };
+  });
+}
+function scheduleReconnect(gen){
+  setStatus("Reconnecting…","amber");
+  setTimeout(async()=>{
+    if(gen!==liveGen||G.mode!=="live") return;
+    try{
+      if(Date.now()-G.lastMsg>15*60000){ G.cone=null; await connectSource(G.src,gen); }
+      else { await openWS(G.src,gen); setStatus("LIVE · "+SOURCES[G.src].name,"up"); }
+      reconnectDelay=2000;
+    }catch(e){ reconnectDelay=Math.min(30000,reconnectDelay*2); scheduleReconnect(gen); }
+  },reconnectDelay);
+}
+function onTrade(p,q){
+  G.liveP=p; G.lastMsg=Date.now(); G.curCnt=(G.curCnt||0)+1; if(isFinite(q)) G.curVol=(G.curVol||0)+q;
+  if(G.prices.length) G.prices[G.prices.length-1]=p;
+  G.dirty=true;
+}
+function rollBars(){
+  if(!G.prices.length||!isFinite(G.liveP)) return;
+  const nowMin=Math.floor(Date.now()/60000);
+  if(nowMin-G.minute>5){ if(!G.reloading&&G.src>=0){ G.reloading=true; closeWS(); G.lastMsg=0; scheduleReconnect(liveGen); } return; } // gap (sleep/background): reload history instead of faking flat bars
+  let k=0;
+  while(G.minute<nowMin&&k<30){
+    const n=G.prices.length; G.rets.push(Math.log(G.prices[n-1]/G.prices[n-2]));
+    if(G.ntr&&G.ntr.length===n){ if(k===0){ G.ntr[n-1]=G.cntOK?(isFinite(G.ntr[n-1])?G.ntr[n-1]:0)+G.curCnt:NaN; G.vol[n-1]=(isFinite(G.vol[n-1])?G.vol[n-1]:0)+(G.curVol||0); G.curCnt=0; G.curVol=0; }
+      G.ntr.push(G.cntOK?0:NaN); G.vol.push(0); }
+    G.prices.push(G.prices[n-1]); G.minute++; G.barT.push(G.minute*60000); k++;
+  }
+  if(G.prices.length>3000){ const cut=500; G.prices.splice(0,cut); G.barT.splice(0,cut); G.rets.splice(0,cut); if(G.ntr){ G.ntr.splice(0,cut); G.vol.splice(0,cut); }
+    G.pending.forEach(R=>R.i0-=cut); if(G.round&&!G.pending.includes(G.round)) G.round.i0-=cut; if(G.cone) G.cone.i0-=cut; }
+  if(k) G.dirty=true;
+}
+function liveTick(){
+  if(G.mode!=="live") return;
+  if(G.bt&&G.bt.status==="done"&&Date.now()-G.bt.t>30*60000&&G.phase==="live") runBacktest();
+  rollBars();
+  if(G.ws&&G.lastMsg&&Date.now()-G.lastMsg>30000&&G.statusCls==="up"){ const ws=G.ws; try{ ws.close(); }catch(e){} }
+  if(Date.now()-G.lastMsg>15*60000&&G.statusCls==="up"&&G.src>=0){ closeWS(); scheduleReconnect(liveGen); }
+  if(G.phase==="betting"&&G.round&&!G.round.locked&&Date.now()>G.round.deadline){
+    $("betUI").classList.add("hidden"); $("question").innerHTML=`<span class="amber">Lock window expired — round cancelled.</span> The market moved on. Press <b>Start round</b> for a new one.`;
+    G.round=G.pending[G.pending.length-1]||null; G.phase="live"; setPhase("live"); renderMeter(G.round?G.round.pred:null,G.round);
+  }
+  const now=Date.now();
+  for(const R of [...G.pending]){
+    if(now<R.tEnd) continue;
+    if(G.lastMsg>=R.tEnd&&G.lastMsg-R.tEnd<=60000&&isFinite(G.liveP)) resolveLive(R,G.liveP);
+    else if(G.lastMsg-R.tEnd>60000||now-R.tEnd>5*60000) voidLive(R);
+  }
+  renderPending(); drawTicker();
+}
+setInterval(liveTick,1000);
+
+function startLiveRound(){
+  if(G.mode!=="live"||G.phase!=="live"||!isFinite(G.liveP)) return;
+  const r=G.rets.slice(-WINL); if(r.length<60){ $("question").textContent="Not enough data yet."; return; }
+  const S=G.liveP, hSel=+$("liveH").value, H=hSel||pick([5,15,30,60]);
+  const sd=Math.sqrt(varU(r)*H), z=U(-1.3,1.3);
+  const K=Math.round(S*Math.exp(z*sd)/10)*10;
+  let ew=varU(r.slice(0,20)); for(const x of r) ew=0.94*ew+0.06*x*x;
+  const pMM=clamp(probNormal(Math.log(K/S),ew*H*Math.exp(randn()*0.3)),0.02,0.98);
+  const ask=Math.min(0.99,pMM+0.03), bid=Math.max(0.01,pMM-0.03);
+  const pred=predictAll(r,S,K,H,liveCtx(WINL));
+  G.round={live:true,S,K,H,pMM,ask,bid,pred,trade:null,i0:G.prices.length-1,locked:false,deadline:Date.now()+30000};
+  G.phase="betting"; setPhase("betting");
+  $("question").innerHTML=`<span class="pill live">LIVE</span> BTC is at <b>${usd(S,1)}</b>. Will it be above <b>${usd(K)}</b> in <b>${H} minutes</b>? <span class="small">Needs ${pct(K/S-1,3)}. You have 30 seconds to lock.</span>`;
+  $("question").classList.remove("muted");
+  $("betUI").classList.remove("hidden"); $("resultBox").innerHTML="";
+  $("guess").value=50; $("guessv").textContent="50%"; $("qty").value=0; $("tradeSel").textContent="No trade";
+  $("mmQuote").innerHTML=`Paper market maker: YES bid <span class="mono">${usd(100*bid,2)}</span> / ask <span class="mono">${usd(100*ask,2)}</span> → implied ≈ ${pct(pMM,1)}. NO costs <span class="mono">${usd(100*(1-bid),2)}</span>. Balance: <span class="mono">${usd(ST.balance,0)}</span>. Prices are real; trades are paper.`;
+  renderMeter(pred); updateKelly(); drawAll();
+}
+function lockLive(){
+  const R=G.round; if(!R||R.locked||!R.live) return;
+  R.you=+$("guess").value/100; R.locked=true; R.ens=ensemble(R.pred.models,weights()); R.oracle=NaN;
+  if(R.trade) ST.balance-=R.trade.cost;
+  R.S0=G.liveP; R.tLock=Date.now(); R.tEnd=R.tLock+R.H*60000; R.i0=G.prices.length-1;
+  const vH=R.pred.models[2].varH; G.cone={i0:R.i0,S:R.S0,H:R.H,sd:Math.sqrt(vH/R.H),owner:R};
+  G.pending.push(R); save();
+  $("betUI").classList.add("hidden");
+  $("question").innerHTML=`Locked: <b>${pct(R.you,0)}</b> that BTC &gt; ${usd(R.K)} at ${new Date(R.tEnd).toLocaleTimeString()}. Ensemble ${pct(R.ens,1)}, market maker ${pct(R.pMM,1)}${R.trade?` · trade ${R.trade.side} ×${R.trade.q}`:""}. <span class="small">You can start another round while this one runs.</span>`;
+  G.phase="live"; setPhase("live"); renderMeter(R.pred,R); renderPending(); updateKelly(); drawAll();
+}
+function resolveLive(R,final){
+  const o=final>R.K?1:0;
+  const br=p=>(p-o)*(p-o), ll=p=>{p=clamp(p,0.01,0.99);return -(o*Math.log(p)+(1-o)*Math.log(1-p));};
+  R.pred.models.forEach((m,i)=>ST.cumLL[i]+=ll(m.p));
+  ST.rounds++; ST.brierYou+=br(R.you); ST.brierEns+=br(R.ens); ST.brierMM+=br(R.pMM);
+  ST.llYou+=ll(R.you); ST.llEns+=ll(R.ens);
+  const bin=Math.min(9,Math.floor(R.you*10)); ST.calib[bin][0]++; ST.calib[bin][1]+=o;
+  let pl=0; if(R.trade){ const win=(R.trade.side==="YES"&&o)||(R.trade.side==="NO"&&!o); const pay=win?100*R.trade.q:0; pl=pay-R.trade.cost; ST.balance+=pay; ST.pnl+=pl; }
+  if((R.you>0.5&&o)||(R.you<0.5&&!o)) ST.hits++;
+  ST.history.unshift({n:ST.rounds,truth:`LIVE ${R.H}m`,you:R.you,ens:R.ens,or:NaN,o,pl,traded:!!R.trade}); ST.history=ST.history.slice(0,30); ST.rec=(ST.rec||[]).concat([[R.you,R.ens,o]]).slice(-2000); save();
+  G.pending=G.pending.filter(x=>x!==R); if(G.cone&&G.cone.owner===R) G.cone=null;
+  const best=[["You",br(R.you)],["Ensemble",br(R.ens)],["Market maker",br(R.pMM)],["Always 50%",0.25]].sort((a,b)=>a[1]-b[1])[0][0];
+  $("resultBox").innerHTML=`<div class="result">
+    <div><b class="${o?"up":"down"}">${o?"YES — above strike":"NO — below strike"}</b>: BTC ${usd(final,1)} vs K ${usd(R.K)} after ${R.H} min (started at ${usd(R.S0,1)}).</div>
+    <div class="scroll"><table style="margin-top:8px"><thead><tr><th></th><th class="n">p</th><th class="n">Brier</th></tr></thead><tbody>
+      <tr><td>You</td><td class="n">${pct(R.you,0)}</td><td class="n">${fmt(br(R.you),3)}</td></tr>
+      <tr><td>Ensemble</td><td class="n">${pct(R.ens,1)}</td><td class="n">${fmt(br(R.ens),3)}</td></tr>
+      <tr><td>Market maker</td><td class="n">${pct(R.pMM,1)}</td><td class="n">${fmt(br(R.pMM),3)}</td></tr>
+      <tr><td>Always 50%</td><td class="n">50%</td><td class="n">0.250</td></tr>
+    </tbody></table></div>
+    <div class="small">Best this round: <b>${best}</b>. ${R.trade?`Paper P/L: <b class="${pl>=0?"up":"down"}">${pl>=0?"+":""}${usd(pl,0)}</b>.`:""} No oracle in a real market: judge yourself on average Brier and calibration over 50+ rounds.</div>
+  </div>`;
+  if(G.round===R){ G.round=G.pending[G.pending.length-1]||null; }
+  renderStats(); renderHistory(); renderPending(); drawAll();
+  if($("auto").checked&&G.phase==="live") setTimeout(()=>{ if(G.mode==="live"&&G.phase==="live") startLiveRound(); },1500);
+}
+function voidLive(R){
+  if(R.trade){ ST.balance+=R.trade.cost; save(); }
+  G.pending=G.pending.filter(x=>x!==R); if(G.cone&&G.cone.owner===R) G.cone=null; if(G.round===R) G.round=G.pending[G.pending.length-1]||null;
+  $("resultBox").innerHTML=`<div class="result"><b class="amber">Round voided</b>: no price data at expiry (connection gap or sleep). Not scored; any paper trade refunded.</div>`;
+  renderStats(); renderPending(); drawAll();
+}
+function renderPending(){
+  const box=$("pendingBox"); if(!box) return;
+  if(G.mode!=="live"||!G.pending.length){ box.innerHTML=""; return; }
+  const now=Date.now();
+  box.innerHTML=`<h3>Open live rounds</h3><div class="scroll"><table><thead><tr><th>Strike</th><th class="n">Left</th><th class="n">You</th><th class="n">Ens.</th><th class="n">Now vs K</th></tr></thead><tbody>`+
+    G.pending.map(R=>{ const left=Math.max(0,Math.round((R.tEnd-now)/1000)), d=G.liveP/R.K-1;
+      return `<tr><td class="mono">${usd(R.K)}<span class="small"> · ${R.H}m</span></td><td class="n">${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}</td><td class="n">${pct(R.you,0)}</td><td class="n">${pct(R.ens,0)}</td><td class="n ${d>0?"up":"down"}">${d>0?"+":""}${pct(d,2)}</td></tr>`; }).join("")+`</tbody></table></div>`;
+}
+function leaveLive(){
+  liveGen++; closeWS(); G.mode="sim"; G.pending=[]; DT=1/8760; STKEY="stoch-arena-v1"; ST=load(STKEY);
+  setLiveUI(false); renderPending(); renderStats(); renderHistory();
+}
+
+
+// ================= OPTION DESK =================
+const DK={side:"call",sel:null,exps:[],selExp:null,volSrc:"model",userPicked:false,inst:null,idx:NaN,instAt:0,deribit:null,deribitAt:0,lastPred:null,predAt:0,predKey:"",open:false,lastDraw:0,cache:{}};
+let DW=deskLoad();
+function deskLoad(){ try{ const w=JSON.parse(localStorage.getItem("stoch-desk-v1")); if(w&&Array.isArray(w.positions)) return w; }catch(e){} return {balance:10000,realized:0,positions:[],closed:[]}; }
+function deskSave(){ try{ localStorage.setItem("stoch-desk-v1",JSON.stringify(DW)); }catch(e){} }
+const pad2=n=>String(n).padStart(2,"0");
+function fmtLeft(ms){ if(ms<=0) return "expired"; const s=Math.floor(ms/1000), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60), sec=s%60; return d? `${d}d ${h}h ${m}m` : h? `${h}h ${pad2(m)}m ${pad2(sec)}s` : `${m}m ${pad2(sec)}s`; }
+function expLabel(t){ const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; }
+function shortDate(t){ const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()}`; }
+function nextUTCHour(now,h,minAhead){ const d=new Date(now); let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),h,0,0); while(t<now+minAhead) t+=86400000; return t; }
+function makeExps(){
+  if(realMode()) return deribitExps();
+  const now=Date.now(), q=15*60000, H1=3600000, H4=4*H1;
+  let e15=Math.ceil((now+10*60000)/q)*q, e1=Math.ceil((now+45*60000)/H1)*H1, e4=Math.ceil((now+3*H1)/H4)*H4;
+  const day=nextUTCHour(now,8,H1), day2=day+86400000;
+  let wk=day; while(new Date(wk).getUTCDay()!==5||wk<=day2) wk+=86400000;
+  const all=[{t:e15,lab:"15M",span:15*60000},{t:e1,lab:"1H",span:H1},{t:e4,lab:"4H",span:H4},{t:day,lab:"Daily",span:86400000},{t:day2,lab:"Next day",span:2*86400000},{t:wk,lab:"Weekly",span:7*86400000}];
+  const seen=new Set(); return all.reverse().filter(e=>{ if(seen.has(e.t)) return false; seen.add(e.t); return true; }).reverse();
+}
+function liveReady(){ return G.mode==="live"&&isFinite(G.liveP)&&G.rets.length>=60; }
+function curSpot(){ return isFinite(G.liveP)?G.liveP:NaN; }
+function minutesTo(t){ return Math.max(1,(t-Date.now())/60000); }
+// ---- volatility ----
+function garchVolAnn(H){
+  const key=G.rets.length+"|"+Math.floor(Date.now()/30000);
+  if(DK.cache.key!==key){ DK.cache={key,g:garchFit(G.rets.slice(-WINL))}; }
+  const g=DK.cache.g; let v=0; const Hn=Math.max(1,Math.round(H));
+  if(Hn<=5000){ for(let k=1;k<=Hn;k++) v+=g.V+Math.pow(g.pers,k-1)*(g.hNext-g.V); } else { v=Hn*g.V+(g.hNext-g.V)/(1-g.pers); }
+  return Math.sqrt(v/Hn/DT);
+}
+function deribitATM(expT){
+  const d=DK.deribit; if(!d||!d.length) return NaN;
+  let best=null; for(const e of d){ if(!best||Math.abs(e.t-expT)<Math.abs(best.t-expT)) best=e; }
+  return best? best.iv : NaN;
+}
+function atmVol(expT){
+  const H=minutesTo(expT);
+  if(DK.volSrc==="manual") return +$("dMan").value/100;
+  if(DK.volSrc==="deribit"){ const v=deribitATM(expT); if(isFinite(v)) return v; }
+  return garchVolAnn(H);
+}
+// ---- v5: Deribit real quotes (removes the circularity: price_Q comes from the market, E_P from the models) ----
+const MONTHS={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11};
+function realMode(){ return DK.volSrc==="real"&&!!DK.inst&&DK.inst.size>0; }
+function deribitIdx(){ return isFinite(DK.idx)&&DK.idx>0?DK.idx:curSpot(); }
+async function deribitFetch(){
+  if(Date.now()-DK.deribitAt<(DK.volSrc==="real"?20000:60000)) return; DK.deribitAt=Date.now();
+  try{
+    const r=await fetchJ("https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option");
+    const by={}, inst=new Map(); let idx=NaN;
+    for(const x of (r.result||[])){
+      const m=/^BTC-(\d{1,2})([A-Z]{3})(\d{2})-(\d+)-([CP])$/.exec(x.instrument_name||""); if(!m) continue;
+      const t=Date.UTC(2000+ +m[3],MONTHS[m[2]],+m[1],8,0,0), K=+m[4], isCall=m[5]==="C";
+      if(+x.estimated_delivery_price>0) idx=+x.estimated_delivery_price;
+      const o={name:x.instrument_name,t,K,isCall,bid:+x.bid_price>0?+x.bid_price:0,ask:+x.ask_price>0?+x.ask_price:0,mark:+x.mark_price||0,iv:+x.mark_iv>0?x.mark_iv/100:NaN,F:+x.underlying_price>0?+x.underlying_price:NaN,oi:+x.open_interest||0};
+      inst.set(t+"|"+K+"|"+(isCall?"C":"P"),o);
+      if(isFinite(o.iv)) (by[t]=by[t]||[]).push({K,iv:o.iv,u:o.F});
+    }
+    DK.deribit=Object.keys(by).map(t=>{ const arr=by[t], u=arr[0].u; arr.sort((a,b)=>Math.abs(a.K-u)-Math.abs(b.K-u)); const near=arr.slice(0,2); return {t:+t,iv:near.reduce((a,b)=>a+b.iv,0)/near.length}; }).filter(e=>e.t>Date.now()).sort((a,b)=>a.t-b.t);
+    if(inst.size){ DK.inst=inst; DK.idx=idx; DK.instAt=Date.now(); }
+  }catch(e){ DK.deribit=DK.deribit||[]; }
+  const has=!!(DK.inst&&DK.inst.size), sel=$("dVolSrc");
+  sel.querySelector('option[value="deribit"]').disabled=!(DK.deribit&&DK.deribit.length);
+  sel.querySelector('option[value="real"]').disabled=!has;
+  if(has&&!DK.userPicked&&DK.volSrc!=="real"){ DK.volSrc="real"; sel.value="real"; DK.best=null; DK.sel=null; if(DK.open) deskRender(true); }
+  if(!has&&DK.volSrc==="real"){ DK.volSrc="model"; sel.value="model"; }
+}
+function deribitExps(){
+  const now=Date.now(), ts=[...new Set([...DK.inst.values()].map(o=>o.t))].filter(t=>t>now+10*60000).sort((a,b)=>a-b).slice(0,6), WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  return ts.map(t=>{ const d=new Date(t), fri=d.getUTCDay()===5, mon=fri&&new Date(t+7*864e5).getUTCMonth()!==d.getUTCMonth();
+    return {t,lab:`${mon?"Monthly":fri?"Weekly":"Daily"} ${WD[d.getDay()]} ${d.getDate()}`,span:Math.max(864e5,Math.ceil((t-now)/864e5)*864e5)}; });
+}
+function realFwd(expT){ for(const o of DK.inst.values()) if(o.t===expT&&isFinite(o.F)) return o.F; return NaN; }
+function realStrikes(F,expT){
+  const all=[...new Set([...DK.inst.values()].filter(o=>o.t===expT&&(o.bid>0||o.ask>0)).map(o=>o.K))], Fd=isFinite(realFwd(expT))?realFwd(expT):F;
+  const ks=all.sort((a,b)=>Math.abs(a-Fd)-Math.abs(b-Fd)).slice(0,13).sort((a,b)=>a-b);
+  const c=ks.reduce((a,b)=>Math.abs(b-Fd)<Math.abs(a-Fd)?b:a,ks[0]); return {ks,c,step:ks.length>1?ks[1]-ks[0]:1000};
+}
+function realQuote(K,expT,isCall){
+  const o=DK.inst.get(expT+"|"+K+"|"+(isCall?"C":"P")); if(!o) return null;
+  const I=deribitIdx(), T=Math.max(60000,expT-Date.now())/(365*864e5), Fd=isFinite(o.F)?o.F:I, sig=isFinite(o.iv)?o.iv:(deribitATM(expT)||0.5), g=b76(Fd,K,T,sig,isCall);
+  // Deribit quotes in BTC (inverse options): USD = BTC price × index
+  return {...g,mark:o.mark*I,bid:o.bid*I,ask:o.ask>0?o.ask*I:NaN,sig,T,real:true,F:Fd,idx:I,oi:o.oi,name:o.name};
+}
+// trading fee: 3 bp of the underlying, capped at 12.5 % of the premium (Deribit standard tier)
+function feeDeribit(px){ return Math.min(0.0003*deribitIdx(),0.125*px); }
+// delivery fee at expiry: 1.5 bp of the underlying capped at 12.5 % of the payoff; daily options are exempt
+function deliveryFee(expT,S,pay){ return new Date(expT).getUTCDay()===5? Math.min(0.00015*S,0.125*pay) : 0; }
+// all-in cost per contract (USD): what you pay for a buy, what you keep for a sell
+function costPer(q,dir){
+  if(q.real){ if(dir>0) return q.ask>0? q.ask+feeDeribit(q.ask) : NaN; return q.bid>0? q.bid-feeDeribit(q.bid) : NaN; }
+  return dir>0? q.ask*(1+DESK_FEE) : q.bid*(1-DESK_FEE);
+}
+// ---- pricing ----
+function b76(F,K,T,sig,isCall){
+  const s=sig*Math.sqrt(T), d1=(Math.log(F/K)+0.5*s*s)/s, d2=d1-s, D=Math.exp(-0.04*T);
+  const c=D*(F*Phi(d1)-K*Phi(d2)), p=c-D*(F-K);
+  return {px:isCall?c:p, delta:isCall?D*Phi(d1):D*(Phi(d1)-1), pitm:isCall?Phi(d2):1-Phi(d2), d1, d2};
+}
+function smileVol(F,K,T,atm){ const m=Math.log(K/F)/(atm*Math.sqrt(T)); return Math.min(atm*2.5,atm*(1+0.06*m*m+(m<0?-0.02*m:0))); }
+function quote(F,K,expT,isCall){
+  if(realMode()){ const rq=realQuote(K,expT,isCall); if(rq) return rq; }
+  const T=Math.max(60000,expT-Date.now())/(365*86400000), atm=atmVol(expT), sig=smileVol(F,K,T,atm), o=b76(F,K,T,sig,isCall);
+  const mark=Math.max(o.px,0.01), ask=mark*1.10+1, bid=Math.max(0,mark*0.90-1);
+  return {...o,mark,bid,ask,sig,T};
+}
+function strikesFor(F,expT){
+  if(realMode()) return realStrikes(F,expT);
+  const T=Math.max(60000,expT-Date.now())/(365*86400000), ds=F*atmVol(expT)*Math.sqrt(T);
+  const steps=[10,25,50,100,250,500,1000,2500,5000]; let step=steps[0]; for(const st of steps) if(st<=ds/2.2) step=st;
+  const c=Math.round(F/step)*step, out=[]; for(let i=-6;i<=6;i++) out.push(c+i*step); return {ks:out,c,step};
+}
+
+// ---- predictive densities on a grid → expected option payoffs under the model ensemble (physical measure P)
+const DESK_FEE=0.02;
+function mdens(mo,xs){ const d=mo.d, N=xs.length, f=new Float64Array(N), dx=xs[1]-xs[0]; if(!d) return f;
+  if(d.k==="n"){ const m=isFinite(d.m)?d.m:-0.5*d.v, sd=Math.sqrt(d.v); for(let i=0;i<N;i++) f[i]=phi((xs[i]-m)/sd)/sd; }
+  else if(d.k==="mix"){ let W=0; for(const c of d.c){ W+=c.w; const sd=Math.sqrt(c.v); for(let i=0;i<N;i++) f[i]+=c.w*phi((xs[i]-c.m)/sd)/sd; } if(W>0) for(let i=0;i<N;i++) f[i]/=W; }
+  else if(d.k==="smp"){ const B=d.xs.length; let mu=0,v=0; for(const x of d.xs) mu+=x; mu/=B; for(const x of d.xs) v+=(x-mu)**2; v/=B-1;
+    const h=Math.max(1.06*Math.sqrt(v)*Math.pow(B,-0.2),dx), bins=new Float64Array(N); for(const x of d.xs){ const j=Math.round((x-xs[0])/dx); if(j>=0&&j<N) bins[j]++; }
+    const R=Math.min(N,Math.ceil(4*h/dx)), ker=[]; for(let k=-R;k<=R;k++) ker.push(Math.exp(-0.5*(k*dx/h)**2)); const ksum=ker.reduce((a,b)=>a+b,0);
+    for(let i=0;i<N;i++) if(bins[i]) for(let k=-R;k<=R;k++){ const j=i+k; if(j>=0&&j<N) f[j]+=bins[i]*ker[k+R]/ksum; } }
+  else if(d.k==="cf"){ const a=hestonPdf(d.P,d.H,Array.from(xs)); for(let i=0;i<N;i++) f[i]=a[i]; }
+  else if(d.k==="grid"){ for(let i=0;i<N;i++){ const u=(xs[i]-d.xs[0])/d.dx, j=Math.floor(u); if(j>=0&&j+1<d.xs.length){ const t=u-j; f[i]=(1-t)*d.m[j]+t*d.m[j+1]; } } }
+  // grid densities ("grid") carry cell masses, the others carry densities: normalise both so that Σ f·dx = 1
+  let Zs=0; for(let i=0;i<N;i++) Zs+=f[i]*dx; if(Zs>0) for(let i=0;i<N;i++) f[i]/=Zs; return f; }
+function ensDensity(pred){ const w=weights(), ms=pred.models, act=ms.map((m,i)=>!m.inactive&&w[i]>0), ws=ms.reduce((a,m,i)=>a+(act[i]?w[i]:0),0);
+  const vmax=Math.max(...ms.filter((m,i)=>act[i]).map(m=>m.varH)), W=8*Math.sqrt(vmax), N=801, dx=2*W/(N-1), xs=new Float64Array(N); for(let i=0;i<N;i++) xs[i]=-W+i*dx;
+  const dens=ms.map((m,i)=>act[i]?mdens(m,xs):null), fE=new Float64Array(N); dens.forEach((f,i)=>{ if(f) for(let j=0;j<N;j++) fE[j]+=w[i]/ws*f[j]; });
+  return {xs,dx,N,dens,fE,wn:w.map((x,i)=>act[i]?x/ws:0)}; }
+function expPay(D,f,F,K,isCall){ let a=0; for(let j=0;j<D.N;j++){ const S=F*Math.exp(D.xs[j]); a+=f[j]*(isCall?Math.max(S-K,0):Math.max(K-S,0)); } return a*D.dx; }
+// ---- v5: which data feeds the models? horizons > 4 h use 1000 hourly bars (≈ 42 days) instead of 8 h of minutes ----
+const DH={rets:null,ctx:null,at:0,busy:false};
+async function hourlyFetch(){
+  if(DH.busy||Date.now()-DH.at<10*60000) return; DH.busy=true;
+  try{ for(const base of ["https://api.binance.com","https://data-api.binance.vision"]){ try{
+    const k=await fetchJ(base+"/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=1000"); if(!k||k.length<300) continue;
+    const rets=[],vol=[],ntr=[]; for(let i=1;i<k.length;i++){ rets.push(Math.log(+k[i][4]/+k[i-1][4])); vol.push(+k[i][5]); ntr.push(+k[i][8]); }
+    Object.assign(DH,{rets,ctx:{vol,ntr},at:Date.now()}); DK.best=null; break; }catch(e){} } }
+  finally{ DH.busy=false; }
+}
+function minuteData(){ const L=G.rets.length; if(!DK.mr||DK.mr.L!==L) DK.mr={L,r:G.rets.slice(-WINL),ctx:liveCtx(WINL)}; return DK.mr; }
+function deskPredict(F,K,expT){
+  const Hm=minutesTo(expT);
+  if(Hm>240&&DH.rets&&DH.rets.length>=300){ const DTs=DT; DT=1/8760; try{ const pr=predictAll(DH.rets,F,K,Hm/60,DH.ctx); return Object.assign(pr,{src:"hourly",rets:DH.rets,H:Hm/60}); } finally{ DT=DTs; } }
+  const md=minuteData(), pr=predictAll(md.r,F,K,Hm,md.ctx); return Object.assign(pr,{src:"minute",rets:md.r,H:Hm});
+}
+
+// ---- v5 statistics ----
+// Acklam's rational approximation of Φ⁻¹ (|error| < 1.2e-9)
+function PhiInv(p){
+  if(!(p>0&&p<1)) return p<=0?-Infinity:Infinity;
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239], b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572], c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783], d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416], pl=0.02425;
+  if(p<pl){ const q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  if(p>1-pl){ const q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1); }
+  const q=p-0.5, r=q*q; return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+// Newey–West (Bartlett kernel) long-run variance σ²_LR = γ₀ + 2 Σ_{k=1}^{L} (1 − k/(L+1)) γ_k
+function neweyWestLRV(x,L){
+  const n=x.length, m=mean(x); let lrv=0; for(let k=0;k<=L&&k<n;k++){ let g=0; for(let t=k;t<n;t++) g+=(x[t]-m)*(x[t-k]-m); g/=n; lrv+= k===0? g : 2*(1-k/(L+1))*g; } return Math.max(lrv,1e-300);
+}
+// t-statistic of the mean with HAC standard error
+function nwT(x,L){ const n=x.length; return n>2? mean(x)/Math.sqrt(neweyWestLRV(x,L)/n) : NaN; }
+// SE(log σ̂) by the delta method: σ̂² = mean(r²), √n(σ̂²−σ²) → N(0, σ²_LR(r²)), log σ̂ = ½ log σ̂²
+function seLogSigma(r){ const n=r.length, y=r.map(x=>x*x), m2=mean(y), L=Math.floor(1.5*Math.cbrt(n)); return Math.sqrt(neweyWestLRV(y,L)/(n*m2*m2))/2; }
+// Expected Shortfall of a P&L vector V on a probability grid (general version: sorts)
+function esGrid(f,V,dx,a){ const idx=Array.from(V.keys()).sort((i,j)=>V[i]-V[j]); let acc=0,es=0; for(const j of idx){ const pm=f[j]*dx, tk=Math.min(pm,a-acc); if(tk<=0) break; es+=-V[j]*tk; acc+=tk; } return es/Math.max(acc,1e-12); }
+const STRESS_GAPS=[-0.3,-0.2,-0.1,0.1,0.2,0.3];
+
+function deskBest(force){
+  if(!liveReady()||!DK.exps.length) return; const now=Date.now();
+  if(!force&&DK.best&&now-DK.best.at<15000&&DK.best.src===DK.volSrc&&DK.best.n===DK.exps.length){ renderBest(); return; }
+  const F=curSpot(), list=[], h=0.05; let Nscan=0;
+  for(const e of DK.exps){
+    const pr=deskPredict(F,F,e.t), D=ensDensity(pr), {ks}=strikesFor(F,e.t), cands=[], seLs=seLogSigma(pr.rets);
+    let mu=0; for(let j=0;j<D.N;j++) mu+=D.fE[j]*D.xs[j]*D.dx;
+    for(const K of ks) for(const isCall of [true,false]){
+      const q=quote(F,K,e.t,isCall), payAt=S=>isCall?Math.max(S-K,0):Math.max(K-S,0);
+      const pay=new Float64Array(D.N), fee=new Float64Array(D.N), payU=new Float64Array(D.N), payD=new Float64Array(D.N);
+      for(let j=0;j<D.N;j++){ const S=F*Math.exp(D.xs[j]); pay[j]=payAt(S); fee[j]=q.real?deliveryFee(e.t,S,pay[j]):0;
+        payU[j]=payAt(F*Math.exp(mu+(D.xs[j]-mu)*(1+h))); payD[j]=payAt(F*Math.exp(mu+(D.xs[j]-mu)*(1-h))); }
+      let E=0,EF=0,Eu=0,Ed=0; for(let j=0;j<D.N;j++){ E+=D.fE[j]*pay[j]; EF+=D.fE[j]*fee[j]; Eu+=D.fE[j]*payU[j]; Ed+=D.fE[j]*payD[j]; } E*=D.dx; EF*=D.dx; Eu*=D.dx; Ed*=D.dx;
+      const Ei=D.dens.map(f=>{ if(!f) return NaN; let a=0; for(let j=0;j<D.N;j++) a+=f[j]*(pay[j]); return a*D.dx; });
+      const dEdls=(Eu-Ed)/(2*h);                                        // ∂E/∂log σ  (vega in log-σ units, physical measure)
+      let sdM=0; Ei.forEach((v,i)=>{ if(D.wn[i]>0) sdM+=D.wn[i]*(v-E)**2; }); sdM=Math.sqrt(sdM);   // between-model part (total variance)
+      const seEst=Math.abs(dEdls)*seLs, se=Math.sqrt(sdM*sdM+seEst*seEst);
+      for(const dir of [1,-1]){
+        const c=costPer(q,dir); if(!(c>=1)) continue; Nscan++;
+        const ev=dir*(E-c)-EF;
+        const V=new Float64Array(D.N); for(let j=0;j<D.N;j++) V[j]=dir*(pay[j]-c)-fee[j];
+        let pp=0; for(let j=0;j<D.N;j++) if(V[j]>0) pp+=D.fE[j]*D.dx;
+        // unhedged P&L is monotone in S_T for one option (fee slope < 1), so the worst 2.5 % sit at one end of the grid
+        const fromLeft=V[0]<V[D.N-1], ES=f=>{ let acc=0,es=0; for(let k=0;k<D.N&&acc<0.025;k++){ const j=fromLeft?k:D.N-1-k, pm=f[j]*D.dx, tk=Math.min(pm,0.025-acc); es+=-V[j]*tk; acc+=tk; } return es/Math.max(acc,1e-12); };
+        let esRob=ES(D.fE); D.dens.forEach((f,i)=>{ if(f&&D.wn[i]>=0.02) esRob=Math.max(esRob,ES(f)); });
+        const sT=q.sig*Math.sqrt(q.T), stress=isCall?Math.max(F*Math.exp(5*sT)-K,0):Math.max(K-F*Math.exp(-5*sT),0), cap=dir>0?c:Math.max(stress,0.01*F);
+        let agree=0; Ei.forEach((v,i)=>{ if(D.wn[i]>0&&dir*(v-c)>0) agree+=D.wn[i]; });
+        cands.push({K,isCall,dir,c,E,ev,se,sdM,seEst,pp,es:esRob,cap,agree,q,V,payAt});
+      } }
+    list.push({e,pr,D,cands,src:pr.src,nObs:pr.rets.length,seLs,sig:Math.sqrt(D.fE.reduce((a,f,j)=>a+f*(D.xs[j]-mu)**2,0)*D.dx/(minutesTo(e.t)/525600))});
+  }
+  // selection bias: max over N noisy estimates is biased upward → one-sided Bonferroni critical value z* = Φ⁻¹(1 − α/N)
+  const alpha=0.05, zStar=Nscan>0?PhiInv(1-alpha/Nscan):NaN;
+  for(const it of list){
+    for(const x of it.cands){ x.lcb=x.ev-zStar*x.se; x.raroc=x.ev/Math.max(x.cap,x.es); x.rlcb=x.lcb/Math.max(x.cap,x.es); }
+    const ok=it.cands.filter(x=>x.lcb>0&&x.agree>=0.7).sort((a,b)=>b.rlcb-a.rlcb);
+    it.best=ok[0]||null; it.top=it.cands.slice().sort((a,b)=>b.ev-a.ev)[0]||null;
+    for(const x of [it.best,it.top]) if(x&&!x.tail) x.tail=tailRisk(x,it.D,F);
+    delete it.pr; delete it.D;
+    it.cands=it.cands.length;
+  }
+  DK.best={at:now,src:DK.volSrc,n:DK.exps.length,list,Nscan,zStar,alpha,real:realMode(),qAge:DK.instAt?now-DK.instAt:NaN}; renderBest(); }
+// tail view: gap scenarios at expiry and a static delta hedge (short Δ·(S_T − S_0) in perps/spot at entry)
+function tailRisk(x,D,F){
+  const dlt=x.q.delta, Vh=new Float64Array(D.N);
+  for(let j=0;j<D.N;j++){ const S=F*Math.exp(D.xs[j]); Vh[j]=x.V[j]-x.dir*dlt*(S-F); }
+  const scen=STRESS_GAPS.map(g=>{ const S=F*(1+g), pay=x.payAt(S), v=x.dir*(pay-x.c); return {g,un:v,hd:v-x.dir*dlt*(S-F)}; });
+  const worst=a=>Math.min(...scen.filter(s=>Math.abs(Math.abs(s.g)-a)<1e-9).map(s=>s.un));
+  return {delta:dlt,esHedged:esGrid(D.fE,Vh,D.dx,0.025),scen,w10:worst(0.1),w30:worst(0.3),worstHd:Math.min(...scen.map(s=>s.hd))};
+}
+function renderBest(){ const B=DK.best; if(!B) return; const nm=x=>`${x.dir>0?"BUY":"SELL"} ${x.isCall?"CALL":"PUT"}`, pm=x=>`${x.ev>=0?"+":""}${usd(x.ev,2)} ± ${usd(x.se,2)}`;
+  $("dBest").innerHTML=B.list.map((it,i)=>{ const b=it.best;
+    if(b) return `<button type="button" class="sq ${b.dir>0?"buy":"sell"}" data-i="${i}"><div class="h"><span>${it.e.lab}</span><span class="muted">${fmtLeft(it.e.t-Date.now())}</span></div><div class="act">${nm(b)}<small>K ${usd(b.K,0)} · ${b.dir>0?"pay":"collect"} ${usd(b.c,0)}</small></div><div class="kv">EV ${pm(b)} (SE)<br>LCB at z* ${fmt(B.zStar,2)}: <b class="up">+${usd(b.lcb,2)}</b><br>P(profit) ${b.pp>0.995?"≥99.5%":pct(b.pp,0)} · agree ${pct(b.agree,0)}<br>ES97.5 ${usd(b.es,0)} · Δ-hedged ${usd(b.tail.esHedged,0)}<br>gap ±10% / ±30%: ${usd(b.tail.w10,0)} / ${usd(b.tail.w30,0)} per BTC</div></button>`;
+    const t=it.top, why=!t?"no tradable quotes":t.ev<=0?"costs exceed model edge":t.lcb<=0?"edge not significant":"models disagree";
+    return `<div class="sq none"><div class="h"><span>${it.e.lab}</span><span class="muted">${fmtLeft(it.e.t-Date.now())}</span></div><div class="act">NO TRADE<small>${why}</small></div><div class="kv">${t?`closest: ${nm(t)} ${usd(t.K,0)}<br>EV ${pm(t)}<br>LCB ${usd(t.lcb,2)} · agree ${pct(t.agree,0)}`:""}<br>ensemble σ ${pct(it.sig,0)} · ${it.src==="hourly"?`${it.nObs} h`:`${it.nObs} min`}</div></div>`; }).join("");
+  const src=B.real?"Deribit's real bid/ask (USD = BTC price × index), Deribit fees":DK.volSrc==="deribit"?"a synthetic chain at Deribit's ATM IV":DK.volSrc==="manual"?"your manual σ":"the GARCH model";
+  $("dBestNote").textContent=`updated ${new Date(B.at).toLocaleTimeString()}${B.real&&isFinite(B.qAge)?` · quotes ${Math.round(B.qAge/1000)} s old`:""}`;
+  $("dBestFoot").innerHTML=`<b>${B.Nscan}</b> trades scanned (strike × call/put × buy/sell × expiry) → Bonferroni critical value <b>z* = Φ⁻¹(1 − ${B.alpha}/${B.Nscan}) = ${fmt(B.zStar,2)}</b>. A trade is shown only if its lower confidence bound <b>EV − z*·SE &gt; 0</b> and ≥70% of model weight agrees. SE² = Σ wᵢ(Eᵢ − Ē)² (between-model variance) + (∂E/∂log σ)²·SE(log σ̂)² (delta method, Newey–West on r²). Ranked by LCB per $ at risk (premium for a buy; max of 5σ-stress margin and worst-model ES97.5 for a sell). Quotes: ${src}.${B.real?"":DK.volSrc==="model"?' <b class="amber">Circular: quotes and models share the same σ. Use “Deribit real quotes” for a market test.</b>':' <b class="amber">Synthetic chain: not prices you can trade.</b>'} Settlement here uses Binance spot, Deribit uses a 30-min index TWAP. An edge against the models is not a guarantee: check the Research tab.`; }
+// ---- rendering ----
+function deskOpen(){ DK.open=true; deribitFetch(); hourlyFetch(); deskRender(true); deskBest(true); }
+function deskRender(full){
+  const ready=liveReady();
+  $("deskWarn").classList.toggle("hidden",ready);
+  if(!ready){ $("deskWarn").innerHTML= G.mode==="live"? "Connecting to the live market… the desk unlocks as soon as live prices arrive." : `The Option Desk runs on the real market. <button type="button" id="dGoLive">Switch to LIVE</button>`; const b=$("dGoLive"); if(b) b.onclick=()=>{ $("diff").value="live"; newMarket(); }; }
+  const now=new Date(); $("dClock").textContent=`${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())} · ${now.toLocaleDateString()}`;
+  $("dSrc").textContent= G.mode==="live"? (G.statusText||"LIVE") : "simulation (switch to LIVE)";
+  $("tkAvail").textContent=`${usd(DW.balance,2)} available`;
+  if(!ready){ return; }
+  const F=curSpot(); $("dPx").textContent=usd(F,1);
+  DK.exps=makeExps();
+  if(!DK.selExp||DK.selExp<=Date.now()+60000||!DK.exps.some(e=>e.t===DK.selExp)){ const keep=DK.exps.find(e=>e.t===DK.selExp); DK.selExp=(keep&&keep.t>Date.now()+60000)?keep.t:DK.exps[0].t; DK.sel=null; full=true; }
+  $("dExps").innerHTML=DK.exps.map(e=>`<button type="button" class="exp" data-t="${e.t}" aria-pressed="${e.t===DK.selExp}">${e.lab}<small>${expLabel(e.t)}</small><small>${fmtLeft(e.t-Date.now())}</small></button>`).join("");
+  const atm=atmVol(DK.selExp), dv=deribitATM(DK.selExp);
+  $("dVolInfo").innerHTML=realMode()?`<b class="up">Real Deribit quotes</b> · ATM IV ${pct(dv,1)} · model σ ${pct(garchVolAnn(minutesTo(DK.selExp)),1)} · index ${usd(deribitIdx(),0)}`:`ATM σ used: <b>${pct(atm,1)}</b> · model ${pct(garchVolAnn(minutesTo(DK.selExp)),1)}${isFinite(dv)?` · Deribit ${pct(dv,1)}`:" · Deribit n/a"} · <span class="amber">simulated chain</span>`;
+  // chain
+  const {ks,c}=strikesFor(F,DK.selExp);
+  if(!DK.sel||!ks.includes(DK.sel.K)){ if(!DK.sel||full) DK.sel=DK.side==="put"?{K:[...ks].reverse().find(k=>k<F)||c,call:false}:{K:ks.find(k=>k>F)||c,call:true}; }
+  const isC=DK.side!=="put", col=isC?"var(--up)":"var(--down)";
+  let h=`<thead><tr><th style="text-align:center">Strike</th><th>Bid</th><th>Ask</th><th>Breakeven</th><th>Δ</th><th>P(ITM)</th></tr></thead><tbody>`;
+  const atmK=ks.reduce((a,b)=>Math.abs(b-F)<Math.abs(a-F)?b:a,ks[0]);
+  for(const K of ks){
+    const q=quote(F,K,DK.selExp,isC), g=`background:color-mix(in srgb,${col} ${Math.round(q.pitm*38)}%,transparent)`;
+    const sel=DK.sel&&DK.sel.K===K&&DK.sel.call===isC, cb=costPer(q,1), be=isC?K+cb:K-cb;
+    h+=`<tr class="${K===atmK?"atm":""}"><td class="k">${fmt(K,0)}</td><td class="cell bid ${sel?"sel":""}" style="${g}" data-k="${K}" data-c="${isC?1:0}">${q.bid>0?fmt(q.bid,2):"—"}</td><td class="cell ask ${sel?"sel":""}" style="${g}" data-k="${K}" data-c="${isC?1:0}">${fmt(q.ask,2)}</td><td style="${g}">${fmt(be,0)}</td><td style="${g}">${fmt(q.delta,2)}</td><td style="${g}">${pct(q.pitm,0)}</td></tr>`;
+  }
+  $("dChain").innerHTML=h+"</tbody>";
+  $("dChainNote").textContent=`· ${expLabel(DK.selExp)} · spot ${usd(F,0)}${realMode()?` · Deribit fwd ${usd(realFwd(DK.selExp),0)}`:""}`;
+  deskTicket(full);
+  deskPositions();
+}
+function deskSelQuote(){ const F=curSpot(); return quote(F,DK.sel.K,DK.selExp,DK.sel.call); }
+function deskTicket(full){
+  if(!DK.sel) return; const F=curSpot(), q=deskSelQuote(), amt=Math.max(0,+$("tkAmt").value||0), dir=DK.dir||1;
+  const per=costPer(q,dir), n=per>0?amt/per:0, be=DK.sel.call? DK.sel.K+per : DK.sel.K-per;
+  const sT=q.sig*Math.sqrt(q.T), stress=DK.sel.call?Math.max(F*Math.exp(5*sT)-DK.sel.K,0):Math.max(DK.sel.K-F*Math.exp(-5*sT),0), margin=dir<0?n*Math.max(stress,0.01*F):0;
+  DK.t={F,q,amt,per,n,be,K:DK.sel.K,call:DK.sel.call,exp:DK.selExp,dir,margin};
+  $("tkOpt").innerHTML=`<span class="btc">₿</span>BTC $${fmt(DK.sel.K,0)} ${DK.sel.call?"Call":"Put"} ${shortDate(DK.selExp)}`;
+  $("tkSize").innerHTML=`${usd(n*F,2)} <span class="small">${fmt(n,4)} BTC</span>`;
+  $("tkMkt").innerHTML=`<span class="up">${q.bid>0?usd(q.bid,2):"—"}</span> / <span class="down">${usd(q.ask,2)}</span>${q.real?' <span class="small">Deribit</span>':' <span class="small amber">sim</span>'}`;
+  $("tkBE").textContent=usd(be,2);
+  $("tkFair").innerHTML=`${usd(q.mark,2)} <span class="small">σ ${pct(q.sig,1)}</span>`;
+  $("tkMax").textContent= dir>0? usd(amt,2) : DK.sel.call? `unlimited · margin ${usd(margin,0)}` : `${usd(Math.max(0,n*DK.sel.K-amt),0)} · margin ${usd(margin,0)}`;
+  $("tkTitle").textContent= dir>0? "Premium you pay" : "Premium you collect"; $("tkLong").setAttribute("aria-pressed",dir>0); $("tkShort").setAttribute("aria-pressed",dir<0);
+  const left=DK.selExp-Date.now(), span=(DK.exps.find(e=>e.t===DK.selExp)||{span:3600000}).span;
+  $("tkRing").setAttribute("stroke-dashoffset",(119.4*(1-Math.max(0,Math.min(1,left/span)))).toFixed(1)); $("tkLeft").textContent=`${fmtLeft(left)} · ${expLabel(DK.selExp)}`;
+  $("tkC").setAttribute("aria-pressed",DK.sel.call); $("tkP").setAttribute("aria-pressed",!DK.sel.call); $("dSideC").setAttribute("aria-pressed",DK.side!=="put"); $("dSideP").setAttribute("aria-pressed",DK.side==="put");
+  $("tkBuy").textContent= dir>0? `Buy ${DK.sel.call?"Call":"Put"} for ${usd(amt,2)}` : `Sell ${DK.sel.call?"Call":"Put"}, collect ${usd(amt,2)}`; $("tkBuy").disabled=!(amt>0&&per>0&&(dir>0?amt<=DW.balance:margin<=DW.balance));
+  if(full){ const lo=F*Math.exp(-3.5*q.sig*Math.sqrt(q.T)), hi=F*Math.exp(3.5*q.sig*Math.sqrt(q.T)); DK.range=[lo,hi]; $("dSlide").value=Math.round((F-lo)/(hi-lo)*1000); }
+  deskPL(); deskMeter(false);
+}
+function plAt(x){ const t=DK.t; const pay=t.call?Math.max(x-t.K,0):Math.max(t.K-x,0); return (t.dir||1)*(t.n*pay-t.amt); }
+function lognPdf(x,F,v){ const sd=Math.sqrt(v), z=(Math.log(x/F)+0.5*v)/sd; return Math.exp(-0.5*z*z)/(x*sd*Math.sqrt(2*Math.PI)); }
+function deskPL(){
+  const t=DK.t; if(!t||!DK.range) return; const [lo,hi]=DK.range, xs=lo+(hi-lo)*(+$("dSlide").value)/1000;
+  const r=plAt(xs); $("dSlideP").textContent=usd(xs,0);
+  $("dRet").textContent=(r>=0?"+":"−")+usd(Math.abs(r),2).replace("−",""); $("dRet").className="ret "+(r>=0?"pos":"neg");
+  $("dPLNote").textContent=`Breakeven ${usd(t.be,0)} (${pct(t.be/t.F-1,2)} from spot) · strike ${usd(t.K,0)} · max loss ${usd(t.amt,2)}`;
+  const c=prep($("dPL")); if(!c) return; const {ctx,w,h}=c; ctx.clearRect(0,0,w,h);
+  const padL=54,padR=14,padT=14,padB=26, N=240, pts=[];
+  for(let i=0;i<=N;i++){ const x=lo+(hi-lo)*i/N; pts.push([x,plAt(x)]); }
+  const v=t.q.sig*t.q.sig*t.q.T; const dens=pts.map(p=>lognPdf(p[0],t.F,v)), dmax=Math.max(...dens);
+  let ymin=Math.min(...pts.map(p=>p[1])), ymax=Math.max(...pts.map(p=>p[1])); ymax=Math.max(ymax,t.amt*0.5); const yp=(ymax-ymin)*0.1; ymin-=yp; ymax+=yp;
+  const X=x=>padL+(x-lo)/(hi-lo)*(w-padL-padR), Y=y=>padT+(1-(y-ymin)/(ymax-ymin))*(h-padT-padB);
+  // density mountain
+  const gD=ctx.createLinearGradient(0,padT,0,h-padB); gD.addColorStop(0,"rgba(167,139,250,.45)"); gD.addColorStop(1,"rgba(167,139,250,0)");
+  ctx.beginPath(); ctx.moveTo(X(lo),h-padB); pts.forEach((p,i)=>ctx.lineTo(X(p[0]),h-padB-(dens[i]/dmax)*(h-padT-padB)*0.55)); ctx.lineTo(X(hi),h-padB); ctx.closePath(); ctx.fillStyle=gD; ctx.fill();
+  // zero line + grid
+  ctx.font="11px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  ctx.strokeStyle=CV.line; ctx.fillStyle=CV.muted; ctx.lineWidth=1;
+  for(let k=0;k<=4;k++){ const yv=ymin+(ymax-ymin)*k/4, y=Y(yv); ctx.globalAlpha=.4; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke(); ctx.globalAlpha=1; ctx.fillText((yv>=0?"+":"")+fmt(yv,0),4,y+4); }
+  ctx.strokeStyle=CV.muted; ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(w-padR,Y(0)); ctx.stroke();
+  // payoff with glow, split colors
+  const gp=ctx.createLinearGradient(0,Y(ymax),0,Y(ymin)); const z0=Math.max(0,Math.min(1,(Y(0)-Y(ymax))/(Y(ymin)-Y(ymax))));
+  gp.addColorStop(0,CV.up); gp.addColorStop(z0,CV.up); gp.addColorStop(Math.min(1,z0+0.001),CV.down); gp.addColorStop(1,CV.down);
+  ctx.save(); ctx.shadowColor=r>=0?CV.up:CV.down; ctx.shadowBlur=16; ctx.strokeStyle=gp; ctx.lineWidth=3; ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1]))); ctx.stroke(); ctx.restore();
+  // profit fill
+  ctx.save(); ctx.beginPath(); ctx.rect(padL,padT,w-padL-padR,Y(0)-padT); ctx.clip(); ctx.beginPath(); ctx.moveTo(X(lo),Y(0)); pts.forEach(p=>ctx.lineTo(X(p[0]),Y(p[1]))); ctx.lineTo(X(hi),Y(0)); ctx.closePath(); ctx.fillStyle=CV.up; ctx.globalAlpha=.14; ctx.fill(); ctx.restore();
+  // markers
+  const vline=(x,col,lab,dash)=>{ if(x<lo||x>hi) return; ctx.save(); ctx.setLineDash(dash||[]); ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(X(x),padT); ctx.lineTo(X(x),h-padB); ctx.stroke(); ctx.restore(); ctx.fillStyle=col; ctx.fillText(lab,Math.min(X(x)+4,w-80),h-8); };
+  vline(t.K,CV.amber,"K",[5,4]); vline(t.be,CV.cyan,"BE",[2,3]); vline(t.F,CV.ink,"now");
+  // slider point
+  const px=X(xs), py=Y(r); const pulse=4+2*Math.sin(Date.now()/250);
+  ctx.save(); ctx.shadowColor=r>=0?CV.up:CV.down; ctx.shadowBlur=20; ctx.fillStyle=r>=0?CV.up:CV.down; ctx.beginPath(); ctx.arc(px,py,pulse+3,0,7); ctx.fill(); ctx.restore();
+  ctx.fillStyle=CV.bg; ctx.beginPath(); ctx.arc(px,py,3,0,7); ctx.fill();
+  ctx.strokeStyle=r>=0?CV.up:CV.down; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,h-padB); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=CV.muted; [lo,(lo+hi)/2,hi].forEach((x,i)=>ctx.fillText(fmt(x,0),i===0?padL:i===1?X(x)-24:X(x)-56,h-padB+14));
+}
+function deskMeter(force){
+  const t=DK.t; if(!t) return; const H=minutesTo(t.exp);
+  const key=`${t.K}|${t.call}|${Math.round(t.be)}|${t.exp}|${t.dir}`;
+  if(!force&&key===DK.predKey&&Date.now()-DK.predAt<8000&&DK.lastPred) { drawDeskMeter(); return; }
+  DK.predKey=key; DK.predAt=Date.now();
+  DK.lastPred=deskPredict(t.F,t.be,t.exp); drawDeskMeter();
+}
+function drawDeskMeter(){
+  const t=DK.t, pred=DK.lastPred; if(!t||!pred) return;
+  const H=minutesTo(t.exp), dir=t.dir||1, up=(t.call&&dir>0)||(!t.call&&dir<0);
+  const w=weights().map((x,i)=>pred.models[i].inactive?0:x), ws=w.reduce((a,b)=>a+b,0)||1;
+  const pp=pred.models.map(m=>up?m.p:1-m.p), pE=pp.reduce((a,p,i)=>a+w[i]*p,0)/ws;
+  const mkt=quote(t.F,t.be,t.exp,true); const pMkt=up?mkt.pitm:1-mkt.pitm;
+  $("dGauge").innerHTML=gaugeSVG(pE,NaN,pMkt,NaN).replace("ensemble P(S_T &gt; K)","ensemble P(profit at expiry)");
+  $("dMeter").innerHTML=pred.models.map((m,i)=>`<div class="mrow"><div class="nm">${MODELS[i]}<small>${REFS[i]} · w ${pct(w[i]/ws,0)}${m.note?" · "+m.note:""}</small></div><div><div class="track"><div class="fill" style="width:${(100*pp[i]).toFixed(1)}%"></div></div><div class="small mono" style="margin-top:2px">σ ${pct(m.vol,0)}</div></div><div class="v">${pct(pp[i],1)}</div></div>`).join("");
+  const D=ensDensity(pred), fair=expPay(D,D.fE,t.F,t.K,t.call), edge=dir*(fair-t.per), ev=t.n*edge;
+  $("tkFair").innerHTML=`${usd(fair,2)} <span class="small">ensemble</span>`;
+  $("dMeterX").innerHTML=`P(profit) = P(S<sub>T</sub> ${up?"&gt;":"&lt;"} breakeven ${usd(t.be,0)}) with ${pred.src==="hourly"?fmt(pred.H,0)+" hourly":fmt(H,0)+" one-minute"} steps left (models fitted on ${pred.rets.length} ${pred.src==="hourly"?"hourly":"1-min"} returns). MM marker = probability implied by ${t.q.real?"Deribit’s IV":"the pricing σ"} (${pct(t.q.sig,1)}).<br>`+
+    `<b>Ensemble fair value</b> E<sub>P</sub>[payoff] = ${usd(fair,2)} vs ${dir>0?"your cost":"premium collected"} ${usd(t.per,2)} per contract → edge <b class="${edge>=0?"up":"down"}">${edge>=0?"+":""}${usd(edge,2)}</b>; expected P/L on ${usd(t.amt,0)} ≈ <b class="${ev>=0?"up":"down"}">${ev>=0?"+":""}${usd(ev,2)}</b>. `+
+    (edge<0?"Negative: spread + fee exceed what the models see.":"Positive under the models. The backtest panel says how much to trust them.");
+}
+function deskBuy(){
+  const t=DK.t; if(!t||!(t.amt>0)||((t.dir||1)>0&&t.amt>DW.balance)) return;
+  const dir=t.dir||1; if(dir<0&&!(t.margin<=DW.balance)) return;
+  DW.balance+= dir>0? -t.amt : t.amt-t.margin;
+  DW.positions.push({id:Date.now()+"-"+Math.random().toString(36).slice(2,6),dir,margin:t.margin||0,call:t.call,K:t.K,exp:t.exp,n:t.n,cost:t.amt,entry:t.per,be:t.be,opened:Date.now(),spot:t.F,status:"open"});
+  deskSave(); $("tkMsg").innerHTML=`<span class="${dir>0?"up":"down"}">${dir>0?"Bought":"Sold"} ${fmt(t.n,4)} BTC of the $${fmt(t.K,0)} ${t.call?"Call":"Put"}.</span>`; deskRender(false);
+}
+function deskClose(id){
+  const P=DW.positions.find(x=>x.id===id); if(!P||P.status!=="open"||!liveReady()) return;
+  const q=quote(curSpot(),P.K,P.exp,P.call), sh=(P.dir||1)<0, ex=costPer(q,sh?1:-1); if(!(ex>=0)) return; const val=P.n*ex;
+  if(sh){ DW.balance+=P.margin-val; P.pl=P.cost-val; } else { DW.balance+=val; P.pl=val-P.cost; } DW.realized+=P.pl;
+  P.status="closed"; P.exitVal=val; P.closed=Date.now(); DW.closed.unshift(P); DW.positions=DW.positions.filter(x=>x!==P); DW.closed=DW.closed.slice(0,30); deskSave(); deskRender(false);
+}
+function deskSettle(P,price){
+  const pay=P.call?Math.max(price-P.K,0):Math.max(P.K-price,0), val=P.n*pay;
+  if((P.dir||1)<0){ DW.balance+=P.margin-val; P.pl=P.cost-val; } else { DW.balance+=val; P.pl=val-P.cost; } DW.realized+=P.pl; P.status="settled"; P.exitVal=val; P.settle=price; P.closed=Date.now();
+  DW.closed.unshift(P); DW.positions=DW.positions.filter(x=>x!==P); DW.closed=DW.closed.slice(0,30); deskSave();
+}
+async function settlePrice(t){
+  const m=Math.floor(t/60000)*60000;
+  for(const base of ["https://api.binance.com","https://data-api.binance.vision"]){
+    try{ const r=await fetchJ(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime=${m}&limit=1`); if(r&&r[0]&&+r[0][0]===m) return +r[0][1]; }catch(e){}
+  }
+  return NaN;
+}
+let settling=false;
+async function deskSettleTick(){
+  if(settling) return; const now=Date.now(); const due=DW.positions.filter(P=>P.status==="open"&&now>=P.exp); if(!due.length) return;
+  settling=true;
+  try{
+    for(const P of due){
+      if(now-P.exp<60000&&G.lastMsg>=P.exp&&isFinite(G.liveP)) deskSettle(P,G.liveP);
+      else if(now-P.exp>60000){ const px=await settlePrice(P.exp); if(isFinite(px)) deskSettle(P,px); else if(now-P.exp>86400000){ DW.balance+=(P.dir||1)<0?P.margin-P.cost:P.cost; P.status="void"; DW.positions=DW.positions.filter(x=>x!==P); DW.closed.unshift(P); deskSave(); } }
+    }
+  } finally{ settling=false; }
+}
+function deskPositions(){
+  const ready=liveReady(), F=curSpot(); let unreal=0;
+  const rows=DW.positions.map(P=>{
+    const sh=(P.dir||1)<0, q=ready&&P.exp>Date.now()? quote(F,P.K,P.exp,P.call) : null, ex=q?costPer(q,sh?1:-1):NaN, val=isFinite(ex)? P.n*ex : NaN, u=sh?P.cost-val:val-P.cost; if(isFinite(u)) unreal+=u;
+    const itm=P.call?F>P.K:F<P.K;
+    return `<tr><td><span class="btc">₿</span>${sh?'<b class="down">Short</b> ':""}$${fmt(P.K,0)} ${P.call?"Call":"Put"} ${shortDate(P.exp)}</td><td class="n">${fmt(P.n,4)}</td><td class="n">${usd(P.cost,2)}</td><td class="n">${isFinite(val)?usd(val,2):"settling…"}</td><td class="n ${u>=0?"up":"down"}">${isFinite(u)?(u>=0?"+":"")+usd(u,2):"—"}</td><td class="n ${itm?"up":"muted"}">${itm?"ITM":"OTM"}</td><td class="n">${fmtLeft(P.exp-Date.now())}</td><td class="n"><button class="ghost" type="button" data-close="${P.id}" ${q?"":"disabled"}>${sh?"Buy back at ask":"Sell at bid"}</button></td></tr>`;
+  });
+  const done=DW.closed.slice(0,8).map(P=>{ const pl=isFinite(P.pl)?P.pl:(P.exitVal||0)-P.cost; return `<tr class="muted"><td>${(P.dir||1)<0?"Short ":""}$${fmt(P.K,0)} ${P.call?"Call":"Put"} ${shortDate(P.exp)}</td><td class="n">${fmt(P.n,4)}</td><td class="n">${usd(P.cost,2)}</td><td class="n">${P.status==="void"?"void":usd(P.exitVal,2)}</td><td class="n ${pl>=0?"up":"down"}">${P.status==="void"?"refund":(pl>=0?"+":"")+usd(pl,2)}</td><td class="n">${P.status}${P.settle?" @ "+usd(P.settle,0):""}</td><td class="n">—</td><td></td></tr>`; });
+  $("dPos").innerHTML=`<thead><tr><th>Option</th><th class="n">BTC</th><th class="n">Cost</th><th class="n">Value (bid)</th><th class="n">P/L</th><th class="n">Status</th><th class="n">Expires</th><th></th></tr></thead><tbody>${rows.join("")||`<tr><td colspan="8" class="small">No open positions. Pick an option in the chain and buy it in the ticket.</td></tr>`}${done.join("")}</tbody>`;
+  $("dPnl").innerHTML=`Wallet ${usd(DW.balance,2)} · open P/L <b class="${unreal>=0?"up":"down"}">${unreal>=0?"+":""}${usd(unreal,2)}</b> · realized <b class="${DW.realized>=0?"up":"down"}">${DW.realized>=0?"+":""}${usd(DW.realized,2)}</b>`;
+}
+// wiring
+$("dExps").addEventListener("click",e=>{ const b=e.target.closest(".exp"); if(!b) return; DK.selExp=+b.dataset.t; DK.sel=null; deskRender(true); });
+$("dChain").addEventListener("click",e=>{ const td=e.target.closest("td.cell"); if(!td) return; DK.sel={K:+td.dataset.k,call:td.dataset.c==="1"}; DK.side=DK.sel.call?"call":"put"; deskRender(false); deskTicket(true); });
+$("tkAmt").addEventListener("input",()=>deskTicket(false));
+function setSide(put,keepK){ DK.side=put?"put":"call"; if(DK.sel&&keepK){ DK.sel={K:DK.sel.K,call:!put}; deskRender(false); deskTicket(true); } else { DK.sel=null; deskRender(true); } }
+$("dSideC").addEventListener("click",()=>setSide(false,false)); $("dSideP").addEventListener("click",()=>setSide(true,false));
+$("tkC").addEventListener("click",()=>setSide(false,true)); $("tkP").addEventListener("click",()=>setSide(true,true));
+document.querySelectorAll(".chip[data-a]").forEach(b=>b.addEventListener("click",()=>{ $("tkAmt").value=b.dataset.a; deskTicket(false); }));
+$("dSlide").addEventListener("input",deskPL);
+$("tkBuy").addEventListener("click",deskBuy);
+$("tkLong").addEventListener("click",()=>{ DK.dir=1; deskTicket(false); }); $("tkShort").addEventListener("click",()=>{ DK.dir=-1; deskTicket(false); });
+$("dBest").addEventListener("click",e=>{ const b=e.target.closest(".sq[data-i]"); if(!b||!DK.best) return; const it=DK.best.list[+b.dataset.i]; if(!it||!it.best) return;
+  DK.selExp=it.e.t; DK.sel={K:it.best.K,call:it.best.isCall}; DK.side=it.best.isCall?"call":"put"; DK.dir=it.best.dir;
+  if(it.best.dir<0){ const nPer=it.best.cap/it.best.c; $("tkAmt").value=Math.max(1,Math.floor(0.1*DW.balance/nPer)); } // short: size so margin ≈ 10% of wallet
+  deskRender(false); deskTicket(true); const a=$("tkAmt"); if(a.scrollIntoView) a.scrollIntoView({behavior:"smooth",block:"center"}); });
+$("dPos").addEventListener("click",e=>{ const b=e.target.closest("[data-close]"); if(b) deskClose(b.dataset.close); });
+$("dVolSrc").addEventListener("change",()=>{ DK.volSrc=$("dVolSrc").value; DK.userPicked=true; DK.sel=null; DK.best=null; $("dManWrap").hidden=DK.volSrc!=="manual"; DK.predKey=""; deskRender(true); deskBest(true); });
+$("dMan").addEventListener("input",()=>{ $("dManV").textContent=$("dMan").value+"%"; deskRender(false); });
+$("dReset").addEventListener("click",()=>{ DW={balance:10000,realized:0,positions:[],closed:[]}; deskSave(); deskRender(true); });
+setInterval(()=>{ deskSettleTick(); if(DK.open&&!$("tab-desk").classList.contains("hidden")){ deskRender(false); deskBest(false); if(G.mode==="live"){ deribitFetch(); hourlyFetch(); } } },1000);
+(function deskAnim(){ if(DK.open&&!$("tab-desk").classList.contains("hidden")&&DK.t) deskPL(); setTimeout(()=>requestAnimationFrame(deskAnim),120); })();
+
+// ================= RESEARCH: long-history tests (point 6) =================
+const RS={status:"idle"};
+async function fetchDailyBTC(){
+  for(const base of ["https://api.binance.com","https://data-api.binance.vision"]){
+    try{ let start=Date.UTC(2019,0,1), out=[];
+      for(let i=0;i<10;i++){ const k=await fetchJ(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1d&startTime=${start}&limit=1000`); if(!k||!k.length) break;
+        out.push(...k.map(x=>({t:+x[0],c:+x[4]}))); if(k.length<1000) break; start=+k[k.length-1][0]+864e5; }
+      if(out.length>400) return out; }catch(e){}
+  }
+  throw new Error("Binance daily history unreachable");
+}
+async function fetchDVOL(){
+  const st=Date.UTC(2021,0,1); let end=Date.now(), out=[];
+  for(let i=0;i<15;i++){
+    const r=await fetchJ(`https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&start_timestamp=${st}&end_timestamp=${end}&resolution=1D`);
+    const d=(r.result&&r.result.data)||[]; out.push(...d); const c=r.result&&r.result.continuation; if(!c||!d.length||c>=end) break; end=c;
+  }
+  const by=new Map(); for(const x of out) by.set(Math.floor(+x[0]/864e5),+x[4]); return [...by.entries()].sort((a,b)=>a[0]-b[0]).map(([day,v])=>({day,iv:v/100}));
+}
+// QLIKE loss (Patton 2011: robust to noise in the realised-variance proxy). Minimised in expectation at F = E[RV].
+const qlike=(rv,f)=>rv/f-Math.log(rv/f)-1;
+// 30-day GARCH(1,1) variance forecast with fixed parameters g: filter h_t through the window, then Σ_k E[h_{t+k}]
+function garch30(r,g){ const m=mean(r), V=varU(r), w=V*(1-g.pers); let h=V; for(const x of r){ const e=x-m; h=w+g.a*e*e+g.b*h; } let v=0; for(let k=1;k<=30;k++) v+=V+Math.pow(g.pers,k-1)*(h-V); return v; }
+function moments(x){ const n=x.length, m=mean(x), s=Math.sqrt(varU(x)); let m3=0,m4=0; for(const v of x){ m3+=((v-m)/s)**3; m4+=((v-m)/s)**4; } return {n,m,s,skew:m3/n,kurt:m4/n}; }
+// Probabilistic / Deflated Sharpe ratio (Bailey & López de Prado 2014). sr = per-period Sharpe, T periods, N trials.
+function psr(sr,sr0,T,g3,g4){ return Phi((sr-sr0)*Math.sqrt(T-1)/Math.sqrt(Math.max(1e-12,1-g3*sr+(g4-1)/4*sr*sr))); }
+function dsrBench(sr,T,g3,g4,N){ const EM=0.5772156649, v=(1-g3*sr+(g4-1)/4*sr*sr)/(T-1); return N<=1?0:Math.sqrt(v)*((1-EM)*PhiInv(1-1/N)+EM*PhiInv(1-1/(N*Math.E))); }
+async function researchRun(){
+  const box=$("rsOut"), H=30; RS.status="running"; $("rsRun").disabled=true;
+  box.innerHTML=`<p class="small">Loading BTC daily closes since 2019 (Binance) and DVOL since 2021 (Deribit)…</p>`;
+  try{
+    const [px,dv]=await Promise.all([fetchDailyBTC(),fetchDVOL()]);
+    const day=px.map(p=>Math.floor(p.t/864e5)), c=px.map(p=>p.c), r=[]; for(let i=1;i<c.length;i++) r.push(Math.log(c[i]/c[i-1]));   // r[i-1] = return of day i
+    const pos=new Map(day.map((d,i)=>[d,i]));
+    // forward realised variance over days t+1..t+H, annualised
+    const rvF=i=>{ if(i+H>=c.length) return NaN; let s=0; for(let j=i+1;j<=i+H;j++) s+=r[j-1]*r[j-1]; return s*365/H; };
+    // forecasts known at the close of day i
+    let ew=varU(r.slice(0,30)); const ewAt=new Array(c.length).fill(NaN); for(let i=1;i<c.length;i++){ ew=0.94*ew+0.06*r[i-1]*r[i-1]; ewAt[i]=ew*365; }
+    const gAt=new Array(c.length).fill(NaN); let gi=-1;
+    let gp=null; for(let i=730;i<c.length;i++){ const win=r.slice(Math.max(0,i-1000),i); if(gi<0||i-gi>=30){ gp=garchFit(win); gi=i; } gAt[i]=garch30(win,gp)*365/H; }   // params refit every 30 days, variance filtered daily
+    const rows=[]; for(const {day:d,iv} of dv){ const i=pos.get(d); if(i===undefined) continue; const rv=rvF(i); if(!isFinite(rv)||!(rv>0)) continue; rows.push({t:d*864e5,i,iv2:iv*iv,iv,rv,ew:ewAt[i],g:gAt[i]}); }
+    if(rows.length<200) throw new Error(`only ${rows.length} aligned days`);
+    // (a) variance risk premium
+    const vrp=rows.map(x=>x.iv2-x.rv), tNW=nwT(vrp,H), non=rows.filter((_,k)=>k%H===0), vrpN=non.map(x=>x.iv2-x.rv), tN=mean(vrpN)/Math.sqrt(varU(vrpN)/vrpN.length);
+    const volGap=rows.map(x=>x.iv-Math.sqrt(x.rv));
+    // (b) who forecasts 30-day RV best? QLIKE + Diebold–Mariano (HAC, lag H−1 because of overlapping targets)
+    const ok=rows.filter(x=>isFinite(x.g)&&x.g>0&&isFinite(x.ew)&&x.ew>0);
+    const L={dvol:ok.map(x=>qlike(x.rv,x.iv2)),ew:ok.map(x=>qlike(x.rv,x.ew)),g:ok.map(x=>qlike(x.rv,x.g))};
+    const dmT=a=>nwT(a.map((v,k)=>v-L.dvol[k]),H-1);
+    // (c) short 30-day variance swap at DVOL², vega-notional P&L in vol points: (K² − RV)/(2K), non-overlapping, minus cost
+    const cost=Math.max(0,+$("rsCost").value||0), Ntr=Math.max(1,Math.round(+$("rsN").value||1));
+    const P=non.map(x=>({t:x.t,gross:100*(x.iv2-x.rv)/(2*x.iv)})).map(p=>({...p,net:p.gross-cost}));
+    const ser=P.map(p=>p.net), mo=moments(ser), sr=mo.m/mo.s, srA=sr*Math.sqrt(365/H);
+    let cum=0,peak=0,mdd=0; const curve=ser.map(v=>{ cum+=v; peak=Math.max(peak,cum); mdd=Math.min(mdd,cum-peak); return cum; });
+    const sr0=dsrBench(sr,mo.n,mo.skew,mo.kurt,Ntr), PSR=psr(sr,0,mo.n,mo.skew,mo.kurt), DSR=psr(sr,sr0,mo.n,mo.skew,mo.kurt);
+    const tSR=sr*Math.sqrt(mo.n), yrs=mo.n*H/365, yrsNeed=srA>0?(2/srA)**2:Infinity;
+    const worst=P.reduce((a,b)=>b.net<a.net?b:a,P[0]);
+    const stress=[["May 2021 crash",Date.UTC(2021,4,1),Date.UTC(2021,5,1)],["Jun 2022 (Celsius/3AC)",Date.UTC(2022,5,1),Date.UTC(2022,6,1)],["Nov 2022 (FTX)",Date.UTC(2022,10,1),Date.UTC(2022,11,1)]].map(([nm,a,b])=>{ const ps=P.filter(p=>p.t+H*864e5>a&&p.t<b); return {nm,v:ps.reduce((s,p)=>s+p.net,0),n:ps.length}; });
+    // March 2020: before DVOL existed, report realised vol only
+    const iM=pos.get(Math.floor(Date.UTC(2020,2,1)/864e5)), rvM=iM!==undefined?Math.sqrt(rvF(iM)):NaN;
+    Object.assign(RS,{status:"done",rows,P,curve,at:Date.now()});
+    const v=x=>`<b class="${x<0?"down":"up"}">${x>=0?"+":""}${fmt(x,1)}</b>`, sig=t=>Math.abs(t)>=2?`<b class="up">significant</b>`:`<span class="muted">not significant</span>`;
+    box.innerHTML=`
+      <div class="stat" style="margin-bottom:12px"><div><div class="k">Aligned days</div><div class="v">${rows.length}</div></div><div><div class="k">Mean DVOL</div><div class="v">${pct(mean(rows.map(x=>x.iv)),1)}</div></div><div><div class="k">Mean fwd RV vol</div><div class="v">${pct(mean(rows.map(x=>Math.sqrt(x.rv))),1)}</div></div><div><div class="k">IV &gt; RV</div><div class="v">${pct(volGap.filter(x=>x>0).length/volGap.length,0)} of days</div></div></div>
+      <div class="chartwrap" style="height:260px"><canvas id="rsChart" role="img" aria-label="DVOL versus forward realised volatility"></canvas></div>
+      <p class="small">Cyan: DVOL (30-day implied vol, known at day t). Violet: realised vol over days t+1…t+30. Gap above = variance risk premium.</p>
+      <h3>(a) Variance risk premium</h3>
+      <p>Mean IV² − RV = <b class="mono">${fmt(100*100*mean(vrp),1)}</b> vol²-points (×10⁻⁴), mean IV − RV = ${v(100*mean(volGap))} vol points.<br>
+      Newey–West t (lag ${H}, all ${rows.length} overlapping days) = <b class="mono">${fmt(tNW,2)}</b> → ${sig(tNW)}. Non-overlapping (${vrpN.length} windows, iid t) = <b class="mono">${fmt(tN,2)}</b>.</p>
+      <h3>(b) Forecasting 30-day realised variance: models vs market (QLIKE, lower is better)</h3>
+      <div class="scroll"><table><thead><tr><th>Forecast</th><th class="n">Mean QLIKE</th><th>vs DVOL (Diebold–Mariano, HAC)</th></tr></thead><tbody>
+      <tr><td>DVOL² (market)</td><td class="n">${fmt(mean(L.dvol),4)}</td><td>reference</td></tr>
+      <tr><td>EWMA λ=0.94 (daily)</td><td class="n">${fmt(mean(L.ew),4)}</td><td>t = ${fmt(dmT(L.ew),2)} ${dmT(L.ew)<-2?'<b class="up">beats market</b>':dmT(L.ew)>2?'<span class="down">market better</span>':'<span class="muted">no difference</span>'}</td></tr>
+      <tr><td>GARCH(1,1), rolling 1000 d</td><td class="n">${fmt(mean(L.g),4)}</td><td>t = ${fmt(dmT(L.g),2)} ${dmT(L.g)<-2?'<b class="up">beats market</b>':dmT(L.g)>2?'<span class="down">market better</span>':'<span class="muted">no difference</span>'}</td></tr>
+      </tbody></table></div>
+      <p class="small">${ok.length} days. DVOL² is a risk-neutral (ℚ) forecast and carries the premium from (a), so it is biased upward as a ℙ-forecast; QLIKE punishes under-prediction more than over-prediction.</p>
+      <h3>(c) Strategy: short 30-day variance at DVOL², non-overlapping, cost ${fmt(cost,1)} vol pt per trade</h3>
+      <div class="chartwrap" style="height:220px"><canvas id="rsCurve" role="img" aria-label="Cumulative P&L of the short variance strategy"></canvas></div>
+      <div class="stat" style="margin-top:10px"><div><div class="k">Trades</div><div class="v">${mo.n}</div></div><div><div class="k">Mean / trade</div><div class="v">${fmt(mo.m,2)} vp</div></div><div><div class="k">Sharpe (ann.)</div><div class="v">${fmt(srA,2)}</div></div><div><div class="k">t = SR·√T</div><div class="v">${fmt(tSR,2)}</div></div><div><div class="k">Skew / kurt</div><div class="v">${fmt(mo.skew,1)} / ${fmt(mo.kurt,1)}</div></div><div><div class="k">Max drawdown</div><div class="v">${fmt(mdd,1)} vp</div></div><div><div class="k">PSR(0)</div><div class="v">${pct(PSR,1)}</div></div><div><div class="k">Deflated SR (N=${Ntr})</div><div class="v">${pct(DSR,1)}</div></div></div>
+      <p class="small">Worst trade: ${new Date(worst.t).toISOString().slice(0,10)} → ${v(worst.net)} vp. Stress windows: ${stress.map(s=>`${s.nm}: ${s.n?v(s.v)+" vp":"n/a"}`).join(" · ")}. March 2020 (before DVOL): 30-day realised vol reached ${pct(rvM,0)}.
+      ${mo.n} non-overlapping trades ≈ ${fmt(yrs,1)} years; at this Sharpe, t ≈ 2 needs ≈ ${isFinite(yrsNeed)?fmt(yrsNeed,1):"∞"} years. DSR = P(true SR &gt; best-of-${Ntr}-trials benchmark ${fmt(sr0,3)}) under non-normal returns.</p>
+      <p class="small"><b>Limits:</b> this is the market-wide premium measured with DVOL, not a backtest of your desk's trades (historical Deribit option quotes are not free). P&L is a variance-swap proxy; a delta-hedged straddle has extra path dependence (½Γ S²(σ²_r − σ²_i) dt). Fees, funding and margin calls during spikes are approximated only by the cost input.</p>`;
+    drawResearch();
+  }catch(e){ RS.status="error"; box.innerHTML=`<p class="down">Could not load history: ${esc(e.message||String(e))}. This tab needs the LIVE file opened directly in your browser (not inside claude.ai).</p>`; }
+  finally{ $("rsRun").disabled=false; }
+}
+function drawResearch(){
+  if(RS.status!=="done") return; readColors();
+  const line=(id,series,cols,fmtY)=>{ const cv=prep($(id)); if(!cv) return; const {ctx,w,h}=cv; ctx.clearRect(0,0,w,h);
+    const pL=46,pR=10,pT=10,pB=22, xs=series[0].map(p=>p[0]), x0=xs[0], x1=xs[xs.length-1]; let y0=Infinity,y1=-Infinity; for(const s of series) for(const p of s){ if(isFinite(p[1])){ y0=Math.min(y0,p[1]); y1=Math.max(y1,p[1]); } }
+    const pad=(y1-y0)*0.06||1; y0-=pad; y1+=pad; const X=x=>pL+(x-x0)/(x1-x0)*(w-pL-pR), Y=y=>pT+(1-(y-y0)/(y1-y0))*(h-pT-pB);
+    ctx.font="11px "+getComputedStyle(document.body).getPropertyValue("--mono"); ctx.lineWidth=1;
+    for(let k=0;k<=4;k++){ const yv=y0+(y1-y0)*k/4; ctx.strokeStyle=CV.line; ctx.globalAlpha=.5; ctx.beginPath(); ctx.moveTo(pL,Y(yv)); ctx.lineTo(w-pR,Y(yv)); ctx.stroke(); ctx.globalAlpha=1; ctx.fillStyle=CV.muted; ctx.fillText(fmtY(yv),2,Y(yv)+4); }
+    if(y0<0&&y1>0){ ctx.strokeStyle=CV.muted; ctx.beginPath(); ctx.moveTo(pL,Y(0)); ctx.lineTo(w-pR,Y(0)); ctx.stroke(); }
+    for(let yr=2019;yr<=2027;yr++){ const t=Date.UTC(yr,0,1); if(t<x0||t>x1) continue; ctx.fillStyle=CV.muted; ctx.fillText(String(yr),X(t)-14,h-6); }
+    series.forEach((s,k)=>{ ctx.strokeStyle=cols[k]; ctx.lineWidth=1.6; ctx.beginPath(); let on=false; for(const p of s){ if(!isFinite(p[1])){ on=false; continue; } on?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])); on=true; } ctx.stroke(); }); };
+  line("rsChart",[RS.rows.map(x=>[x.t,100*x.iv]),RS.rows.map(x=>[x.t,100*Math.sqrt(x.rv)])],[CV.cyan,CV.violet],y=>fmt(y,0)+"%");
+  line("rsCurve",[RS.P.map((p,k)=>[p.t,RS.curve[k]])],[CV.amber],y=>fmt(y,0));
+}
+
+// ---------- real data ----------
+function parsePrices(txt){ return txt.split(/[\s;]+/).map(t=>{t=t.trim().replace(/[$€]/g,"");if(!t)return NaN;const c=t.includes(","),d=t.includes(".");if(c&&d){t=t.lastIndexOf(",")>t.lastIndexOf(".")?t.replace(/\./g,"").replace(",","."):t.replace(/,/g,"");}else if(c){const p=t.split(",");t=(p.length===2&&p[1].length!==3)?p.join("."):p.join("");}return parseFloat(t);}).filter(x=>isFinite(x)&&x>0); }
+function realRun(){
+  const DTsave=DT; DT=1/8760; try{ realRunInner(); } finally{ DT=DTsave; }
+}
+function realRunInner(){
+  const p=parsePrices($("realData").value), out=$("realOut");
+  if(p.length<30){ out.innerHTML=`<p class="amber">Need at least 30 prices (you gave ${p.length}).</p>`; return; }
+  const r=[]; for(let i=1;i<p.length;i++) r.push(Math.log(p[i]/p[i-1]));
+  const S=p[p.length-1], H=Math.max(1,Math.round(+$("realH").value||24));
+  let K=+$("realK").value; if(!(K>0)) K=Math.round(S/100)*100;
+  const pred=predictAll(r.slice(-Math.min(r.length,1000)),S,K,H), w=MODELS.map(()=>1), pE=ensemble(pred.models,w);
+  out.innerHTML=`<div class="grid"><div>${gaugeSVG(pE)}</div><div>
+    <p>Last price <b class="mono">${usd(S,2)}</b>, strike <b class="mono">${usd(K,2)}</b> (${pct(K/S-1,2)}), horizon ${H} steps, ${r.length} returns.</p>
+    <p class="small">σ values are annualised as if steps were hours. For daily data divide σ by √24 ≈ 4.9.</p></div></div>
+    ${pred.models.map((m,i)=>`<div class="mrow"><div class="nm">${MODELS[i]}<small>${REFS[i]}${m.note?" · "+m.note:""}</small></div><div><div class="track"><div class="fill" style="width:${(100*m.p).toFixed(1)}%"></div></div></div><div class="v">${pct(m.p,1)}</div></div>`).join("")}
+    <p class="small" style="margin-top:8px">Drift z = ${fmt(pred.zt,2)} (p = ${fmt(pred.pval,3)}). Excess kurtosis ${fmt(pred.kurt,2)}. Cantelli bound ${isFinite(pred.cant)?pct(pred.cant,1):"—"}. Equal weights here: the ensemble only learns weights inside the Arena.</p>`;
+}
+
+// ---------- wiring ----------
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
+  ["arena","real","desk","research","theory"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  if(b.dataset.tab==="research") requestAnimationFrame(drawResearch);
+  if(b.dataset.tab==="arena") requestAnimationFrame(drawAll);
+  if(b.dataset.tab==="desk") deskOpen();
+}));
+$("speed").addEventListener("input",()=>{ G.speed=+$("speed").value; $("speedv").textContent=G.speed; });
+$("diff").addEventListener("change",newMarket);
+$("newMarket").addEventListener("click",newMarket);
+$("reset").addEventListener("click",()=>{ ST=JSON.parse(JSON.stringify(DEF_STATS)); save(); renderStats(); renderHistory(); });
+$("freeBtn").addEventListener("click",()=>{ if(G.phase==="free") setPhase("idle"); else { G.round=null; G.cone=null; $("betUI").classList.add("hidden"); setPhase("free"); } drawAll(); });
+$("roundBtn").addEventListener("click",()=>G.mode==="live"?startLiveRound():startRound());
+$("guess").addEventListener("input",()=>$("guessv").textContent=$("guess").value+"%");
+$("buyYes").addEventListener("click",()=>choose("YES"));
+$("buyNo").addEventListener("click",()=>choose("NO"));
+$("lockBtn").addEventListener("click",()=>G.mode==="live"?lockLive():lock());
+$("exam").addEventListener("change",()=>{ if(G.round) { renderMeter(G.round.pred,G.round); updateKelly(); } });
+$("realRun").addEventListener("click",realRun);
+$("rsRun").addEventListener("click",researchRun);
+window.addEventListener("resize",()=>{ drawAll(); drawResearch(); });
+const mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null; if(mq&&mq.addEventListener) mq.addEventListener("change",()=>{readColors();drawAll();});
+
+readColors(); newMarket(); renderStats(); renderHistory();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
