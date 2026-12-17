@@ -1,0 +1,9 @@
+{
+  "name": "stochastik-arena",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Live BTC prediction game and paper option desk with statistical edge tests",
+  "scripts": { "test": "node tests/test.js" },
+  "devDependencies": { "jsdom": "24.1.3" },
+  "license": "MIT"
+}
