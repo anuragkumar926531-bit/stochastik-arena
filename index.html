@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stochastik Arena — Live + Option Desk v5</title>
+<title>Stochastik Arena — Live + Option Desk v6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -285,6 +285,8 @@ textarea{width:100%;min-height:140px}
       <select id="dVolSrc" style="width:100%;margin-top:4px"><option value="real" disabled>Deribit real quotes (market test)</option><option value="model">Sim: model GARCH σ (circular)</option><option value="deribit">Sim: Deribit ATM IV + synthetic smile</option><option value="manual">Sim: manual σ</option></select>
       <div class="row" id="dManWrap" style="margin-top:6px" hidden><input id="dMan" type="range" min="10" max="150" value="45" style="flex:1"><span class="mono" id="dManV">45%</span></div>
       <div class="small mono" id="dVolInfo" style="margin-top:6px">—</div>
+      <label class="small" for="dMT" style="display:block;margin-top:10px">Multiple-testing control (α = 5%)</label>
+      <select id="dMT" style="width:100%;margin-top:4px"><option value="bh" selected>Benjamini–Hochberg (FDR)</option><option value="holm">Holm (FWER)</option><option value="by">Benjamini–Yekutieli (FDR, any dependence)</option><option value="bonf">Bonferroni (FWER)</option></select>
     </div>
   </div>
 
@@ -292,6 +294,12 @@ textarea{width:100%;min-height:140px}
     <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><h2 style="margin:0">Best trade per expiry</h2><span class="small" id="dBestNote"></span></div>
     <div class="bestgrid" id="dBest"></div>
     <p class="small" id="dBestFoot"></p>
+  </div>
+  <div class="panel" id="dQPanel" style="margin-bottom:14px">
+    <h2>Market ℚ vs models ℙ <span class="small" id="dQNote"></span></h2>
+    <div class="chartwrap" style="height:260px"><canvas id="dQ" role="img" aria-label="Risk-neutral density from Deribit versus the model ensemble density"></canvas></div>
+    <div class="stat" id="dQStat" style="margin-top:10px"></div>
+    <p class="small" id="dQFoot"></p>
   </div>
   <div class="grid">
     <div class="panel">
@@ -340,6 +348,13 @@ textarea{width:100%;min-height:140px}
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Positions</h2><span class="small" id="dPnl"></span></div>
     <div class="scroll"><table id="dPos"></table></div>
     <div class="row"><button class="ghost" id="dReset" type="button">Reset desk wallet</button><span class="small">Paper money only. Fills are simulated at the shown bid/ask (Deribit: 3 bp fee capped at 12.5% of premium; min. real size 0.1 BTC).</span></div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Forward journal: is the desk right?</h2><span class="small" id="jCount"></span></div>
+    <p class="small" style="max-width:85ch">Out-of-sample record of the desk's own calls. Every hour per expiry, in Deribit real-quote mode, it logs its recommendation and its top-EV candidate at the price you could have traded, then settles both at expiry. It records only while this tab is open, and the record lives in this browser: export the CSV regularly and import it on another device.</p>
+    <div id="jOut"></div>
+    <div class="row"><button type="button" id="jExport">Export CSV</button><button class="ghost" type="button" id="jImportBtn">Import CSV</button><input type="file" id="jImport" accept=".csv,text/csv" hidden><button class="ghost" type="button" id="jClear">Clear journal</button><span class="small" id="jMsg"></span></div>
+    <div id="jCsvWrap" hidden><textarea id="jCsv" readonly spellcheck="false" style="margin-top:10px;min-height:100px" aria-label="Journal CSV"></textarea></div>
   </div>
 </div>
 
@@ -395,6 +410,9 @@ textarea{width:100%;min-height:140px}
     <p><b>3 · Selection bias.</b> For noisy estimates X̂ᵢ = Xᵢ + εᵢ, E[maxᵢ X̂ᵢ] ≥ maxᵢ E[X̂ᵢ] (Jensen, max is convex). Scanning N trades, the desk requires EV − z*·SE &gt; 0 with z* = Φ⁻¹(1 − α/N), α = 5%. By Bonferroni (σ-subadditivity of ℙ), P(any false positive) ≤ Σ α/N = α. Conservative under positive dependence between neighbouring strikes.</p>
     <p><b>4 · Tail risk.</b> Each recommendation shows ES97.5 unhedged (worst model with weight ≥ 2%), ES97.5 after a static delta hedge V − dir·Δ·(S<sub>T</sub> − S₀), and P&amp;L under ±10/20/30% gaps. Static hedge only: a continuously re-hedged option earns ½∫Γ S²(σ²<sub>realised</sub> − σ²<sub>implied</sub>) dt, which the Research tab approximates with variance swaps.</p>
     <p><b>5 · Data.</b> Horizons over 4 h use 1000 hourly Binance bars (≈ 42 days) instead of 480 one-minute bars (8 h): estimating a weekly σ from 8 hours mostly measures intraday noise.</p>
+    <p><b>7 · Multiple testing (v6).</b> One-sided p-values pᵢ = 1 − Φ(EVᵢ/SEᵢ) over all N scanned trades. Bonferroni and Holm control the family-wise error rate P(V ≥ 1) ≤ α under any dependence; Benjamini–Hochberg controls the false discovery rate E[V/max(R,1)] ≤ α under independence or positive regression dependence (PRDS), Benjamini–Yekutieli under any dependence at the cost c<sub>N</sub> = Σ1/i. Each method reduces to a threshold τ, so the desk shows z* = Φ⁻¹(1 − τ) and keeps a trade iff EV − z*·SE ≥ 0.</p>
+    <p><b>8 · ℚ vs ℙ (v6).</b> Breeden–Litzenberger: C(K) = D∫(S − K)⁺q(S)dS gives ∂C/∂K = −D·Q(S<sub>T</sub> &gt; K) and ∂²C/∂K² = D·q(K). The desk fits a quadratic smile to out-of-the-money Deribit marks and differentiates numerically, inside the quoted strike range only.</p>
+    <p><b>9 · Forward journal (v6).</b> Logged recommendations are settled on Deribit's 08:00 UTC delivery price. Lines with the same expiry share S<sub>T</sub>, so t-statistics are computed on per-expiry means (a cluster-robust test).</p>
     <p><b>6 · Long history.</b> Research tab: VRP t-statistic with HAC errors (overlapping 30-day windows), QLIKE L(RV,F) = RV/F − log(RV/F) − 1 (Patton 2011), Diebold–Mariano with HAC, deflated Sharpe (Bailey &amp; López de Prado 2014).</p>
   </div>
 </div>
@@ -1347,7 +1365,8 @@ function deskBest(force){
     list.push({e,pr,D,cands,src:pr.src,nObs:pr.rets.length,seLs,sig:Math.sqrt(D.fE.reduce((a,f,j)=>a+f*(D.xs[j]-mu)**2,0)*D.dx/(minutesTo(e.t)/525600))});
   }
   // selection bias: max over N noisy estimates is biased upward → one-sided Bonferroni critical value z* = Φ⁻¹(1 − α/N)
-  const alpha=0.05, zStar=Nscan>0?PhiInv(1-alpha/Nscan):NaN;
+  const alpha=0.05, method=mtMethod(), allC=list.flatMap(it=>it.cands); allC.forEach(x=>{ x.p=pOne(x.ev,x.se); });
+  const mt=mtThreshold(allC.map(x=>x.p),alpha,method), zStar=isFinite(mt.tau)?PhiInv(1-mt.tau):NaN;
   for(const it of list){
     for(const x of it.cands){ x.lcb=x.ev-zStar*x.se; x.raroc=x.ev/Math.max(x.cap,x.es); x.rlcb=x.lcb/Math.max(x.cap,x.es); }
     const ok=it.cands.filter(x=>x.lcb>0&&x.agree>=0.7).sort((a,b)=>b.rlcb-a.rlcb);
@@ -1356,7 +1375,7 @@ function deskBest(force){
     delete it.pr; delete it.D;
     it.cands=it.cands.length;
   }
-  DK.best={at:now,src:DK.volSrc,n:DK.exps.length,list,Nscan,zStar,alpha,real:realMode(),qAge:DK.instAt?now-DK.instAt:NaN}; renderBest(); }
+  DK.best={at:now,src:DK.volSrc,n:DK.exps.length,list,Nscan,zStar,alpha,method,mtK:mt.k,real:realMode(),qAge:DK.instAt?now-DK.instAt:NaN}; renderBest(); journalLog(DK.best); }
 // tail view: gap scenarios at expiry and a static delta hedge (short Δ·(S_T − S_0) in perps/spot at entry)
 function tailRisk(x,D,F){
   const dlt=x.q.delta, Vh=new Float64Array(D.N);
@@ -1372,7 +1391,151 @@ function renderBest(){ const B=DK.best; if(!B) return; const nm=x=>`${x.dir>0?"B
     return `<div class="sq none"><div class="h"><span>${it.e.lab}</span><span class="muted">${fmtLeft(it.e.t-Date.now())}</span></div><div class="act">NO TRADE<small>${why}</small></div><div class="kv">${t?`closest: ${nm(t)} ${usd(t.K,0)}<br>EV ${pm(t)}<br>LCB ${usd(t.lcb,2)} · agree ${pct(t.agree,0)}`:""}<br>ensemble σ ${pct(it.sig,0)} · ${it.src==="hourly"?`${it.nObs} h`:`${it.nObs} min`}</div></div>`; }).join("");
   const src=B.real?"Deribit's real bid/ask (USD = BTC price × index), Deribit fees":DK.volSrc==="deribit"?"a synthetic chain at Deribit's ATM IV":DK.volSrc==="manual"?"your manual σ":"the GARCH model";
   $("dBestNote").textContent=`updated ${new Date(B.at).toLocaleTimeString()}${B.real&&isFinite(B.qAge)?` · quotes ${Math.round(B.qAge/1000)} s old`:""}`;
-  $("dBestFoot").innerHTML=`<b>${B.Nscan}</b> trades scanned (strike × call/put × buy/sell × expiry) → Bonferroni critical value <b>z* = Φ⁻¹(1 − ${B.alpha}/${B.Nscan}) = ${fmt(B.zStar,2)}</b>. A trade is shown only if its lower confidence bound <b>EV − z*·SE &gt; 0</b> and ≥70% of model weight agrees. SE² = Σ wᵢ(Eᵢ − Ē)² (between-model variance) + (∂E/∂log σ)²·SE(log σ̂)² (delta method, Newey–West on r²). Ranked by LCB per $ at risk (premium for a buy; max of 5σ-stress margin and worst-model ES97.5 for a sell). Quotes: ${src}.${B.real?"":DK.volSrc==="model"?' <b class="amber">Circular: quotes and models share the same σ. Use “Deribit real quotes” for a market test.</b>':' <b class="amber">Synthetic chain: not prices you can trade.</b>'} Settlement here uses Binance spot, Deribit uses a 30-min index TWAP. An edge against the models is not a guarantee: check the Research tab.`; }
+  $("dBestFoot").innerHTML=`<b>${B.Nscan}</b> trades scanned (strike × call/put × buy/sell × expiry), p = 1 − Φ(EV/SE) → <b>${MT_NAMES[B.method]}</b> at α = ${B.alpha}: ${B.mtK} significant, critical value <b>z* = ${fmt(B.zStar,2)}</b>. A trade is shown only if <b>EV − z*·SE ≥ 0</b> and ≥70% of model weight agrees. SE² = Σ wᵢ(Eᵢ − Ē)² (between-model variance) + (∂E/∂log σ)²·SE(log σ̂)² (delta method, Newey–West on r²). Ranked by LCB per $ at risk (premium for a buy; max of 5σ-stress margin and worst-model ES97.5 for a sell). Quotes: ${src}.${B.real?"":DK.volSrc==="model"?' <b class="amber">Circular: quotes and models share the same σ. Use “Deribit real quotes” for a market test.</b>':' <b class="amber">Synthetic chain: not prices you can trade.</b>'} Settlement here uses Binance spot, Deribit uses a 30-min index TWAP. An edge against the models is not a guarantee: check the Research tab.`; }
+// ================= v6: multiple testing =================
+// Each method returns the p-value threshold τ: a candidate is "significant" iff p ≤ τ  ⇔  EV − z*·SE ≥ 0 with z* = Φ⁻¹(1 − τ).
+//   Bonferroni: τ = α/N                                    (FWER ≤ α, any dependence)
+//   Holm:       step-down, τ = α/(N − k + 1)               (FWER ≤ α, any dependence, rejects ⊇ Bonferroni)
+//   BH:         step-up,   τ = kα/N, k = max{i: p₍ᵢ₎ ≤ iα/N} (FDR ≤ α under independence / PRDS)
+//   BY:         step-up,   τ = kα/(N·c_N), c_N = Σ 1/i      (FDR ≤ α under any dependence)
+const MT_NAMES={bonf:"Bonferroni (FWER)",holm:"Holm (FWER)",bh:"Benjamini–Hochberg (FDR)",by:"Benjamini–Yekutieli (FDR, any dependence)"};
+function mtThreshold(ps,alpha,method){
+  const N=ps.length; if(!N) return {tau:NaN,k:0};
+  const s=ps.slice().sort((a,b)=>a-b); let k=0, tau;
+  if(method==="bonf"){ tau=alpha/N; k=s.filter(p=>p<=tau).length; return {tau,k}; }
+  if(method==="holm"){ while(k<N&&s[k]<=alpha/(N-k)) k++; tau=alpha/(N-Math.max(k,1)+1); return {tau,k}; }
+  const c=method==="by"? s.reduce((a,_,i)=>a+1/(i+1),0) : 1;
+  for(let i=N;i>=1;i--) if(s[i-1]<=i*alpha/(N*c)){ k=i; break; }
+  tau=Math.max(k,1)*alpha/(N*c); return {tau,k};
+}
+function mtMethod(){ const v=$("dMT")?$("dMT").value:"bh"; return MT_NAMES[v]?v:"bh"; }
+function pOne(ev,se){ if(!(se>0)) return ev>0?0:1; return 1-Phi(ev/se); }
+
+// ================= v6: forward paper-trade journal (out-of-sample test of the desk itself) =================
+// Every hour per expiry, in "Deribit real quotes" mode, the desk writes down (a) its recommendation if there is one and
+// (b) the top-EV candidate ("shadow"), with the executable price at that moment. At expiry each line is settled on
+// Deribit's delivery price. Realised P&L vs predicted EV is the only honest test of the desk: it uses no data the
+// models saw and no prices the desk could not have traded at.
+const JKEY="stoch-journal-v1", JCOLS=["id","kind","ts","exp","K","cp","dir","cost","bid","ask","F","E","ev","se","lcb","pp","agree","method","zStar","nScan","settle","settleSrc","pnl"];
+let JR=jLoad();
+function jLoad(){ try{ const a=JSON.parse(localStorage.getItem(JKEY)); if(Array.isArray(a)) return a; }catch(e){} return []; }
+function jSave(){ try{ localStorage.setItem(JKEY,JSON.stringify(JR.slice(-15000))); }catch(e){} }
+function journalLog(B){
+  if(!B||!B.real) return; const now=Date.now(), hr=Math.floor(now/3600000);
+  for(const it of B.list){
+    for(const [kind,x] of [["rec",it.best],["shadow",it.top]]){
+      if(!x) continue;
+      const id=`${kind}|${it.e.t}|${hr}`; if(JR.some(r=>r.id===id)) continue;
+      JR.push({id,kind,ts:now,exp:it.e.t,K:x.K,cp:x.isCall?"C":"P",dir:x.dir,cost:+x.c.toFixed(4),bid:+(x.q.bid||0).toFixed(4),ask:+(x.q.ask||0).toFixed(4),
+        F:+curSpot().toFixed(2),E:+x.E.toFixed(4),ev:+x.ev.toFixed(4),se:+x.se.toFixed(4),lcb:+x.lcb.toFixed(4),pp:+x.pp.toFixed(4),agree:+x.agree.toFixed(3),
+        method:B.method,zStar:+B.zStar.toFixed(3),nScan:B.Nscan,settle:null,settleSrc:"",pnl:null});
+    }
+  }
+  jSave();
+}
+const DELIV={};   // "YYYY-MM-DD" → Deribit delivery price (08:00 UTC)
+async function deliveryPrice(expT){
+  const key=new Date(expT).toISOString().slice(0,10);
+  if(DELIV[key]) return {px:DELIV[key],src:"Deribit delivery"};
+  try{ const r=await fetchJ("https://www.deribit.com/api/v2/public/get_delivery_prices?index_name=btc_usd&offset=0&count=30");
+    for(const d of ((r.result&&r.result.data)||[])) if(+d.delivery_price>0) DELIV[d.date]=+d.delivery_price; }catch(e){}
+  if(DELIV[key]) return {px:DELIV[key],src:"Deribit delivery"};
+  if(Date.now()-expT>6*3600000){ const px=await settlePrice(expT); if(isFinite(px)) return {px,src:"Binance 1m open (fallback)"}; }
+  return null;
+}
+let jSettling=false;
+async function journalSettle(){
+  if(jSettling) return; const now=Date.now(), due=JR.filter(r=>r.settle==null&&now>=r.exp+5*60000); if(!due.length) return;
+  jSettling=true;
+  try{ const exps=[...new Set(due.map(r=>r.exp))];
+    for(const t of exps){ const d=await deliveryPrice(t); if(!d) continue;
+      for(const r of due.filter(x=>x.exp===t)){ const pay=r.cp==="C"?Math.max(d.px-r.K,0):Math.max(r.K-d.px,0);
+        r.settle=d.px; r.settleSrc=d.src; r.pnl=+(r.dir*(pay-r.cost)-deliveryFee(r.exp,d.px,pay)).toFixed(4); } }
+    jSave(); if(DK.open) journalRender(); }
+  finally{ jSettling=false; }
+}
+// statistics: lines from the same expiry are strongly dependent (same S_T), so test on per-expiry averages (cluster means)
+function jStats(rows){
+  const by=new Map(); for(const r of rows){ if(!by.has(r.exp)) by.set(r.exp,[]); by.get(r.exp).push(r); }
+  const cl=[...by.values()].map(a=>({pnl:mean(a.map(r=>r.pnl)),ev:mean(a.map(r=>r.ev)),err:mean(a.map(r=>r.pnl-r.ev))}));
+  const t=x=>x.length>2&&varU(x)>0? mean(x)/Math.sqrt(varU(x)/x.length) : NaN;
+  const ev=rows.map(r=>r.ev), pn=rows.map(r=>r.pnl), me=mean(ev), mp=mean(pn); let sxy=0,sxx=0; rows.forEach((r,i)=>{ sxy+=(ev[i]-me)*(pn[i]-mp); sxx+=(ev[i]-me)**2; });
+  return {n:rows.length,nExp:cl.length,ev:me,pnl:mp,tPnl:t(cl.map(c=>c.pnl)),tErr:t(cl.map(c=>c.err)),slope:sxx>0?sxy/sxx:NaN,
+    hit:mean(rows.map(r=>r.pnl>0?1:0)),pp:mean(rows.map(r=>r.pp)),brier:mean(rows.map(r=>(r.pp-(r.pnl>0?1:0))**2)),sum:pn.reduce((a,b)=>a+b,0)};
+}
+function journalRender(){
+  const box=$("jOut"); if(!box) return; const set=JR.filter(r=>r.settle!=null), open=JR.length-set.length;
+  const row=(lab,rows)=>{ if(rows.length<1) return `<tr><td>${lab}</td><td class="n" colspan="8" style="text-align:left" class="small">no settled lines yet</td></tr>`;
+    const s=jStats(rows), sg=t=>!isFinite(t)?"—":`${fmt(t,2)}${Math.abs(t)>=2?" ★":""}`;
+    return `<tr><td>${lab}</td><td class="n">${s.n} / ${s.nExp}</td><td class="n">${usd(s.ev,2)}</td><td class="n ${s.pnl>=0?"up":"down"}">${usd(s.pnl,2)}</td><td class="n">${sg(s.tPnl)}</td><td class="n">${sg(s.tErr)}</td><td class="n">${fmt(s.slope,2)}</td><td class="n">${pct(s.hit,0)} vs ${pct(s.pp,0)}</td><td class="n">${fmt(s.brier,3)}</td></tr>`; };
+  box.innerHTML=`<div class="scroll"><table><thead><tr><th>Lines</th><th class="n">n / expiries</th><th class="n">Mean predicted EV</th><th class="n">Mean realised P&amp;L</th><th class="n">t(P&amp;L)</th><th class="n">t(P&amp;L − EV)</th><th class="n">Slope P&amp;L on EV</th><th class="n">Hit rate vs predicted</th><th class="n">Brier</th></tr></thead><tbody>
+    ${row("Recommended",set.filter(r=>r.kind==="rec"))}${row("Shadow (top EV, no filter)",set.filter(r=>r.kind==="shadow"))}</tbody></table></div>
+    <p class="small">${JR.length} lines logged, ${open} waiting for expiry. Per contract (1 BTC), after Deribit fees, settled on Deribit's 08:00 UTC delivery price. t-statistics use per-expiry means, because lines sharing an expiry share S<sub>T</sub>. A desk that works shows t(P&amp;L) &gt; 2 on recommended lines; honest EV estimates show t(P&amp;L − EV) ≈ 0 and slope ≈ 1. Expect 2–3 months before any of this means something.</p>`;
+  $("jCount").textContent=`${JR.length} lines`;
+}
+function jCSV(){ return JCOLS.join(",")+"\n"+JR.map(r=>JCOLS.map(c=>r[c]==null?"":String(r[c]).replace(/,/g,";")).join(",")).join("\n"); }
+function journalExport(){
+  const csv=jCSV(); $("jCsv").value=csv; $("jCsvWrap").hidden=false;
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=`stochastik-journal-${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }catch(e){}
+  $("jMsg").textContent="CSV exported. If no download started, copy it from the box below.";
+}
+function journalImport(file){
+  const fr=new FileReader(); fr.onload=()=>{ const lines=String(fr.result).trim().split(/\r?\n/), head=lines.shift().split(","); let add=0;
+    for(const ln of lines){ const v=ln.split(","), r={}; head.forEach((h,i)=>{ const x=v[i]; r[h]= x===""?null : ["id","kind","cp","method","settleSrc"].includes(h)? x : +x; });
+      if(!r.id||JR.some(q=>q.id===r.id)) continue; JR.push(r); add++; }
+    JR.sort((a,b)=>a.ts-b.ts); jSave(); journalRender(); $("jMsg").textContent=`Imported ${add} new lines.`; }; fr.readAsText(file);
+}
+
+// ================= v6: market ℚ vs models ℙ (Breeden–Litzenberger) =================
+// Call price C(K) = D·∫(S−K)⁺ q(S) dS  ⇒  ∂C/∂K = −D·Q(S_T > K),  ∂²C/∂K² = D·q(K).
+// Smile: weighted LS fit of σ(k) = a + b k + c k², k = ln(K/F), on out-of-the-money Deribit marks; no extrapolation beyond quoted strikes.
+function deskQP(force){
+  const pan=$("dQPanel"); if(!pan) return;
+  if(!realMode()||!liveReady()){ $("dQNote").textContent="· needs Deribit real quotes"; $("dQStat").innerHTML=""; $("dQFoot").textContent="Switch Quotes to “Deribit real quotes” to compare the market's risk-neutral density with the models."; DK.qp=null; return; }
+  const key=DK.selExp+"|"+Math.floor(Date.now()/60000)+"|"+DK.instAt; if(!force&&DK.qp&&DK.qp.key===key){ drawQP(); return; }
+  const expT=DK.selExp, F0=curSpot(), Fd=isFinite(realFwd(expT))?realFwd(expT):F0, T=Math.max(60000,expT-Date.now())/(365*864e5), D=Math.exp(-0.04*T);
+  const pts=[...DK.inst.values()].filter(o=>o.t===expT&&isFinite(o.iv)&&o.iv>0&&(o.isCall?o.K>=Fd:o.K<Fd)).map(o=>({K:o.K,k:Math.log(o.K/Fd),iv:o.iv,w:1+Math.log1p(o.oi||0)}));
+  const atm=deribitATM(expT)||0.5, lim=4*atm*Math.sqrt(T), use=pts.filter(p=>Math.abs(p.k)<=lim).sort((a,b)=>a.K-b.K);
+  if(use.length<5){ $("dQNote").textContent=`· only ${use.length} usable strikes`; DK.qp=null; return; }
+  const A=[[0,0,0],[0,0,0],[0,0,0]], bv=[0,0,0]; for(const p of use){ const z=[1,p.k,p.k*p.k]; for(let i=0;i<3;i++){ bv[i]+=p.w*z[i]*p.iv; for(let j=0;j<3;j++) A[i][j]+=p.w*z[i]*z[j]; } }
+  const cf=solveLin(A,bv); if(!cf){ DK.qp=null; return; }
+  const sig=k=>Math.max(0.05,cf[0]+cf[1]*k+cf[2]*k*k), Kmin=use[0].K, Kmax=use[use.length-1].K, N=401, dK=(Kmax-Kmin)/(N-1);
+  const Ks=[],C=[]; for(let i=0;i<N;i++){ const K=Kmin+i*dK; Ks.push(K); C.push(b76(Fd,K,T,sig(Math.log(K/Fd)),true).px); }
+  const q=new Float64Array(N); let neg=0; for(let i=1;i<N-1;i++){ const v=(C[i+1]-2*C[i]+C[i-1])/(dK*dK)/D; if(v<0){ neg+=-v*dK; q[i]=0; } else q[i]=v; }
+  const Qbelow=K=>{ const i=clamp(Math.round((K-Kmin)/dK),1,N-2); return clamp(1+(C[i+1]-C[i-1])/(2*dK)/D,0,1); };   // Q(S_T < K) = 1 + C'(K)/D
+  const qMass=q.reduce((a,b)=>a+b,0)*dK;
+  // ℙ: ensemble density of x = ln(S_T/S₀) → density in S
+  const pr=deskPredict(F0,F0,expT), Dn=ensDensity(pr), fx=x=>{ const u=(x-Dn.xs[0])/Dn.dx, j=Math.floor(u); if(j<0||j+1>=Dn.N) return 0; const t=u-j; return (1-t)*Dn.fE[j]+t*Dn.fE[j+1]; };
+  const p=Ks.map(K=>fx(Math.log(K/F0))/K), Pbelow=K=>{ let a=0; for(let j=0;j<Dn.N;j++) if(F0*Math.exp(Dn.xs[j])<K) a+=Dn.fE[j]*Dn.dx; return a; };
+  const band=1.5*atm*Math.sqrt(T), Klo=Fd*Math.exp(-band), Khi=Fd*Math.exp(band);
+  const inR=K=>K>Kmin+2*dK&&K<Kmax-2*dK;
+  const sdOf=(dens,grid,step)=>{ let m=0,m2=0,z=0; grid.forEach((K,i)=>{ const w=dens[i]*step; z+=w; m+=w*Math.log(K); m2+=w*Math.log(K)**2; }); m/=z; return Math.sqrt(Math.max(m2/z-m*m,0)/T); };
+  DK.qp={key,Ks,q,p,Kmin,Kmax,Fd,F0,T,qMass,neg,cf,nPts:use.length,
+    lo:{K:Klo,Q:inR(Klo)?Qbelow(Klo):NaN,P:Pbelow(Klo)}, hi:{K:Khi,Q:inR(Khi)?1-Qbelow(Khi):NaN,P:1-Pbelow(Khi)},
+    sQ:sdOf(q,Ks,dK), sP:Math.sqrt(Dn.fE.reduce((a,f,j)=>a+f*Dn.xs[j]**2,0)*Dn.dx/T)};
+  const X=DK.qp, ratio=(a,b)=>isFinite(a)&&b>0?`${fmt(a/b,2)}×`:"—";
+  $("dQNote").textContent=`· ${expLabel(expT)} · ${X.nPts} strikes`;
+  $("dQStat").innerHTML=[["Down-move tail",`Q ${pct(X.lo.Q,1)} · P ${pct(X.lo.P,1)}`,`S_T &lt; ${usd(X.lo.K,0)} · ℚ/ℙ ${ratio(X.lo.Q,X.lo.P)}`],
+    ["Up-move tail",`Q ${pct(X.hi.Q,1)} · P ${pct(X.hi.P,1)}`,`S_T &gt; ${usd(X.hi.K,0)} · ℚ/ℙ ${ratio(X.hi.Q,X.hi.P)}`],
+    ["Vol of ln S_T",`Q ${pct(X.sQ,0)} · P ${pct(X.sP,0)}`,`annualised, strike range only for ℚ`],
+    ["ℚ mass in strike range",pct(X.qMass,1),X.neg>0.005?`<span class="amber">fit not butterfly-free: ${pct(X.neg,1)} clipped</span>`:"butterfly-free fit"]]
+    .map(([k,v,s])=>`<div><div class="k">${k}</div><div class="v" style="font-size:.9rem">${v}</div><div class="k">${s}</div></div>`).join("");
+  $("dQFoot").innerHTML=`ℚ: q(K) = e<sup>rT</sup>·∂²C/∂K² (Breeden–Litzenberger) from a quadratic smile σ(k) = ${fmt(cf[0],3)} ${cf[1]>=0?"+":"−"} ${fmt(Math.abs(cf[1]),3)}k ${cf[2]>=0?"+":"−"} ${fmt(Math.abs(cf[2]),3)}k² fitted to ${X.nPts} out-of-the-money Deribit marks, k = ln(K/F); tail probabilities from Q(S<sub>T</sub> &lt; K) = 1 + e<sup>rT</sup>·∂C/∂K. ℙ: the model ensemble. Thresholds are F·e<sup>±1.5σ√T</sup> at the ATM IV. A ratio ℚ/ℙ above 1 means the market charges more for that tail than the models think it happens: that gap is the risk premium a seller earns, or the risk the models are missing.`;
+  drawQP();
+}
+function drawQP(){
+  const X=DK.qp; if(!X) return; const c=prep($("dQ")); if(!c) return; const {ctx,w,h}=c; ctx.clearRect(0,0,w,h);
+  const pL=10,pR=10,pT=22,pB=22, ymax=Math.max(...X.q,...X.p)*1.08||1, Xs=K=>pL+(K-X.Kmin)/(X.Kmax-X.Kmin)*(w-pL-pR), Ys=v=>pT+(1-v/ymax)*(h-pT-pB);
+  ctx.font="11px "+getComputedStyle(document.body).getPropertyValue("--mono");
+  const curve=(arr,col)=>{ ctx.beginPath(); ctx.moveTo(Xs(X.Ks[0]),Ys(0)); X.Ks.forEach((K,i)=>ctx.lineTo(Xs(K),Ys(arr[i]))); ctx.lineTo(Xs(X.Kmax),Ys(0)); ctx.closePath(); ctx.fillStyle=col; ctx.globalAlpha=.16; ctx.fill(); ctx.globalAlpha=1;
+    ctx.beginPath(); X.Ks.forEach((K,i)=>i?ctx.lineTo(Xs(K),Ys(arr[i])):ctx.moveTo(Xs(K),Ys(arr[i]))); ctx.strokeStyle=col; ctx.lineWidth=2; ctx.stroke(); };
+  curve(X.p,CV.violet); curve(X.q,CV.cyan);
+  ctx.strokeStyle=CV.line; ctx.beginPath(); ctx.moveTo(pL,Ys(0)); ctx.lineTo(w-pR,Ys(0)); ctx.stroke();
+  for(const [K,lab] of [[X.F0,"spot"],[X.lo.K,"−1.5σ"],[X.hi.K,"+1.5σ"]]){ if(K<X.Kmin||K>X.Kmax) continue; ctx.setLineDash([4,4]); ctx.strokeStyle=CV.muted; ctx.beginPath(); ctx.moveTo(Xs(K),pT); ctx.lineTo(Xs(K),h-pB); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle=CV.muted; ctx.fillText(lab,Xs(K)+3,pT+10); }
+  ctx.fillStyle=CV.muted; [X.Kmin,(X.Kmin+X.Kmax)/2,X.Kmax].forEach((K,i)=>ctx.fillText(fmt(K,0),i===0?pL:i===1?Xs(K)-24:Xs(K)-52,h-6));
+  ctx.fillStyle=CV.cyan; ctx.fillText("ℚ market (Deribit)",pL,12); ctx.fillStyle=CV.violet; ctx.fillText("ℙ models (ensemble)",pL+150,12);
+}
+
 // ---- rendering ----
 function deskOpen(){ DK.open=true; deribitFetch(); hourlyFetch(); deskRender(true); deskBest(true); }
 function deskRender(full){
@@ -1404,6 +1567,8 @@ function deskRender(full){
   $("dChainNote").textContent=`· ${expLabel(DK.selExp)} · spot ${usd(F,0)}${realMode()?` · Deribit fwd ${usd(realFwd(DK.selExp),0)}`:""}`;
   deskTicket(full);
   deskPositions();
+  deskQP(full);
+  if(full||Date.now()-(DK.jrAt||0)>10000){ DK.jrAt=Date.now(); journalRender(); }
 }
 function deskSelQuote(){ const F=curSpot(); return quote(F,DK.sel.K,DK.selExp,DK.sel.call); }
 function deskTicket(full){
@@ -1548,8 +1713,15 @@ $("dBest").addEventListener("click",e=>{ const b=e.target.closest(".sq[data-i]")
 $("dPos").addEventListener("click",e=>{ const b=e.target.closest("[data-close]"); if(b) deskClose(b.dataset.close); });
 $("dVolSrc").addEventListener("change",()=>{ DK.volSrc=$("dVolSrc").value; DK.userPicked=true; DK.sel=null; DK.best=null; $("dManWrap").hidden=DK.volSrc!=="manual"; DK.predKey=""; deskRender(true); deskBest(true); });
 $("dMan").addEventListener("input",()=>{ $("dManV").textContent=$("dMan").value+"%"; deskRender(false); });
+try{ const m=localStorage.getItem("stoch-mt"); if(m&&MT_NAMES[m]) $("dMT").value=m; }catch(e){}
+$("dMT").addEventListener("change",()=>{ try{ localStorage.setItem("stoch-mt",$("dMT").value); }catch(e){} DK.best=null; deskBest(true); });
+$("jExport").addEventListener("click",journalExport);
+$("jImportBtn").addEventListener("click",()=>$("jImport").click());
+$("jImport").addEventListener("change",e=>{ const f=e.target.files&&e.target.files[0]; if(f) journalImport(f); e.target.value=""; });
+$("jClear").addEventListener("click",()=>{ const b=$("jClear"); if(b.dataset.arm==="1"&&Date.now()-(+b.dataset.at)<5000){ JR=[]; jSave(); journalRender(); b.dataset.arm=""; b.textContent="Clear journal"; $("jMsg").textContent="Journal cleared."; return; }
+  b.dataset.arm="1"; b.dataset.at=Date.now(); b.textContent=`Click again to delete ${JR.length} lines`; setTimeout(()=>{ if(b.dataset.arm==="1"){ b.dataset.arm=""; b.textContent="Clear journal"; } },5000); });
 $("dReset").addEventListener("click",()=>{ DW={balance:10000,realized:0,positions:[],closed:[]}; deskSave(); deskRender(true); });
-setInterval(()=>{ deskSettleTick(); if(DK.open&&!$("tab-desk").classList.contains("hidden")){ deskRender(false); deskBest(false); if(G.mode==="live"){ deribitFetch(); hourlyFetch(); } } },1000);
+setInterval(()=>{ deskSettleTick(); if(Date.now()-(DK.jsAt||0)>60000){ DK.jsAt=Date.now(); journalSettle(); } if(DK.open&&!$("tab-desk").classList.contains("hidden")){ deskRender(false); deskBest(false); if(G.mode==="live"){ deribitFetch(); hourlyFetch(); } } },1000);
 (function deskAnim(){ if(DK.open&&!$("tab-desk").classList.contains("hidden")&&DK.t) deskPL(); setTimeout(()=>requestAnimationFrame(deskAnim),120); })();
 
 // ================= RESEARCH: long-history tests (point 6) =================
@@ -1692,7 +1864,7 @@ $("lockBtn").addEventListener("click",()=>G.mode==="live"?lockLive():lock());
 $("exam").addEventListener("change",()=>{ if(G.round) { renderMeter(G.round.pred,G.round); updateKelly(); } });
 $("realRun").addEventListener("click",realRun);
 $("rsRun").addEventListener("click",researchRun);
-window.addEventListener("resize",()=>{ drawAll(); drawResearch(); });
+window.addEventListener("resize",()=>{ drawAll(); drawResearch(); drawQP(); });
 const mq=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null; if(mq&&mq.addEventListener) mq.addEventListener("change",()=>{readColors();drawAll();});
 
 readColors(); newMarket(); renderStats(); renderHistory();

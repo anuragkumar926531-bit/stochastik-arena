@@ -18,9 +18,13 @@ const kl=(arr,stepMs,end)=>arr.map((c,i)=>[end-(arr.length-1-i)*stepMs,c,c,c,c,"
 const m1k=kl(m1,60000,Math.floor(now/60000)*60000-60000), h1k=kl(h1,3600000,Math.floor(now/3600000)*3600000-3600000), d1k=d1.map((c,i)=>[dStart+i*864e5,String(c),String(c),String(c),String(c),"1",0,"0",0,1000]);
 const dvolAll=[]; for(let i=0;i<nDays;i++){ const t=dStart+i*864e5; if(t<Date.UTC(2021,2,24)) continue; let s=0,n=0; for(let j=Math.max(1,i-30);j<=i;j++){ const r=Math.log(d1[j]/d1[j-1]); s+=r*r; n++; } dvolAll.push([t,0,0,0,100*Math.sqrt(s/n*365)*1.12+3]); }
 let calls={};
+// a journal line whose expiry has passed, to test settlement: short 83k put sold at $500 → P&L = 500 − max(83000 − S_T, 0) − delivery fee
+const PAST_EXP=(()=>{ const d=new Date(now); let t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),8); if(t>now-10*60000) t-=864e5; return t; })();
+const JLINE={id:`shadow|${PAST_EXP}|1`,kind:"shadow",ts:PAST_EXP-864e5,exp:PAST_EXP,K:83000,cp:"P",dir:-1,cost:500,bid:510,ask:560,F:84000,E:400,ev:100,se:40,lcb:-50,pp:0.8,agree:1,method:"bh",zStar:3.5,nScan:300,settle:null,settleSrc:"",pnl:null};
 async function fakeFetch(url){ url=String(url); const key=url.replace(/\?.*/,""); calls[key]=(calls[key]||0)+1; const q=Object.fromEntries(new URL(url).searchParams);
   let body;
   if(url.includes("get_book_summary_by_currency")) body=book();
+  else if(url.includes("get_delivery_prices")) body={result:{records_total:1,data:[{date:new Date(PAST_EXP).toISOString().slice(0,10),delivery_price:spot}]}};
   else if(url.includes("get_volatility_index_data")){ const st=+q.start_timestamp, en=+q.end_timestamp; const rows=dvolAll.filter(r=>r[0]>=st&&r[0]<=en); const page=rows.slice(-1000); body={result:{data:page,continuation:rows.length>1000?page[0][0]-1:null}}; }
   else if(url.includes("klines")){ const iv=q.interval, lim=+q.limit||500; let src=iv==="1m"?m1k:iv==="1h"?h1k:d1k;
     if(q.startTime&&iv==="1d") src=src.filter(k=>k[0]>=+q.startTime).slice(0,lim); else if(q.startTime) src=src.filter(k=>k[0]>=+q.startTime).slice(0,lim);
@@ -29,7 +33,7 @@ async function fakeFetch(url){ url=String(url); const key=url.replace(/\?.*/,"")
   return {ok:true,status:200,json:async()=>body}; }
 class FakeWS{ constructor(u){ this.url=u; setTimeout(()=>{ this.onopen&&this.onopen(); this.iv=setInterval(()=>{ this.onmessage&&this.onmessage({data:JSON.stringify({p:String(spot*(1+0.0002*randn())),T:Date.now(),q:"0.01"})}); },200); },50); } send(){} close(){ clearInterval(this.iv); } }
 const errs=[];
-const dom=new JSDOM(html,{runScripts:"dangerously",pretendToBeVisual:true,url:"https://localhost/",beforeParse(w){ w.fetch=fakeFetch; w.WebSocket=FakeWS; w.matchMedia=()=>({matches:false,addEventListener(){}}); w.HTMLCanvasElement.prototype.getContext=()=>null;
+const dom=new JSDOM(html,{runScripts:"dangerously",pretendToBeVisual:true,url:"https://localhost/",beforeParse(w){ w.fetch=fakeFetch; w.localStorage.setItem("stoch-journal-v1",JSON.stringify([JLINE])); w.WebSocket=FakeWS; w.matchMedia=()=>({matches:false,addEventListener(){}}); w.HTMLCanvasElement.prototype.getContext=()=>null;
   w.addEventListener("error",e=>errs.push("ERR "+(e.error&&e.error.stack||e.message))); w.console.error=(...a)=>errs.push("console.error "+a.join(" ")); }});
 const w=dom.window, $=id=>w.document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
@@ -43,6 +47,13 @@ const w=dom.window, $=id=>w.document.getElementById(id), sleep=ms=>new Promise(r
   await sleep(16000);
   console.log("BEST:",T("dBest").slice(0,1500));
   console.log("FOOT:",T("dBestFoot").slice(0,500));
+  console.log("MT FOOT:",T("dBestFoot").slice(0,260));
+  console.log("QP:",T("dQNote"),"|",T("dQStat"));
+  console.log("JOURNAL:",T("jOut").slice(0,520)); const J=JSON.parse(w.localStorage.getItem("stoch-journal-v1")); const L0=J.find(r=>r.id===JLINE.id);
+  console.log("journal lines:",J.length,"kinds:",[...new Set(J.map(r=>r.kind))].join("/"),"| settled test line:",L0.settle,L0.settleSrc,"pnl",L0.pnl,"expected",(500-Math.max(83000-spot,0)-(new Date(PAST_EXP).getUTCDay()===5?Math.min(0.00015*spot,0.125*Math.max(83000-spot,0)):0)).toFixed(4));
+  for(const m of ["holm","bonf","by"]){ $("dMT").value=m; $("dMT").dispatchEvent(new w.Event("change")); await sleep(9000); console.log("MT",m,":",T("dBestFoot").match(/at α = [^.]*\./)?.[0]); }
+  $("dMT").value="bh"; $("dMT").dispatchEvent(new w.Event("change"));
+  $("jExport").click(); console.log("CSV head:",$("jCsv").value.split("\n").slice(0,2).join(" || ").slice(0,300));
   console.log("ticket:",T("tkMkt"),"|",T("tkBE"),"|",T("tkFair"));
   console.log("meterX:",T("dMeterX").slice(0,300));
   // sell flow + close
