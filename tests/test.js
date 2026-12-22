@@ -51,7 +51,7 @@ const w=dom.window, $=id=>w.document.getElementById(id), sleep=ms=>new Promise(r
   console.log("QP:",T("dQNote"),"|",T("dQStat"));
   console.log("JOURNAL:",T("jOut").slice(0,520)); const J=JSON.parse(w.localStorage.getItem("stoch-journal-v1")); const L0=J.find(r=>r.id===JLINE.id);
   console.log("journal lines:",J.length,"kinds:",[...new Set(J.map(r=>r.kind))].join("/"),"| settled test line:",L0.settle,L0.settleSrc,"pnl",L0.pnl,"expected",(500-Math.max(83000-spot,0)-(new Date(PAST_EXP).getUTCDay()===5?Math.min(0.00015*spot,0.125*Math.max(83000-spot,0)):0)).toFixed(4));
-  for(const m of ["holm","bonf","by"]){ $("dMT").value=m; $("dMT").dispatchEvent(new w.Event("change")); await sleep(9000); console.log("MT",m,":",T("dBestFoot").match(/at α = [^.]*\./)?.[0]); }
+  for(const m of ["holm","bonf","by"]){ $("dMT").value=m; $("dMT").dispatchEvent(new w.Event("change")); await sleep(9000); console.log("MT",m,":",T("dBestFoot").match(/at α = 0\.05: [^,]*, critical value z\* = [0-9.]+/)?.[0]); }
   $("dMT").value="bh"; $("dMT").dispatchEvent(new w.Event("change"));
   $("jExport").click(); console.log("CSV head:",$("jCsv").value.split("\n").slice(0,2).join(" || ").slice(0,300));
   console.log("ticket:",T("tkMkt"),"|",T("tkBE"),"|",T("tkFair"));
